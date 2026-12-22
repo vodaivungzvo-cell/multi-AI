@@ -43,7 +43,7 @@ function mount(){
  function savePrefs(){const p={model:$('local-model').value,temperature:Math.min(1,Math.max(0,Number($('local-temperature').value)||0)),maxTokens:Math.min(256,Math.max(32,Number($('local-tokens').value)||160))};try{localStorage.setItem(PREF,JSON.stringify(p));localStorage.setItem('multi-ai-local-model-v1',p.model)}catch(_){}window.MultiAI=window.MultiAI||{};window.MultiAI.localPreferences=p;return p}
  function status(){
   const s=window.MultiAI?.localEngine?.getStatus?.()||{},t=s.inferenceAvailable?'Sẵn sàng · '+(s.loadedModel||s.model||'mô hình cục bộ'):s.state==='loading'?'Đang tải mô hình…':s.state==='unsupported'?'Thiết bị chưa hỗ trợ WebGPU':s.state==='error'?'Tải thất bại · '+(s.lastError||'hãy thử lại'):'Chưa tải mô hình';
-  $('local-mode-status').textContent=t;$('local-download-status').textContent=(s.progress?.text||t)+(s.progress?.progress!=null?' · '+Math.round(s.progress.progress*100)+'%':'');
+  $('local-mode-status').textContent=t;$('local-download-status').textContent=(s.state==='error'||s.state==='unsupported'?t:(s.progress?.text||t))+(s.progress?.progress!=null?' · '+Math.round(s.progress.progress*100)+'%':'');
   $('local-download').disabled=s.state==='loading';$('local-download').textContent=s.inferenceAvailable?'✓ Mô hình đã sẵn sàng':s.state==='loading'?'Đang tải…':'↓ Tải / chuẩn bị mô hình';
  }
  function applyMode(active){
