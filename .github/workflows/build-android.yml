@@ -73,6 +73,7 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          node scripts/apply-android-branding.mjs
 
       - name: Configure target ABI
         env:
