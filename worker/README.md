@@ -1,0 +1,43 @@
+# AI Team Studio — Creative Studio backend
+
+This repository contains the static GitHub Pages app and an optional Cloudflare Worker API.
+
+## What is included
+
+- Image generation through the Gemini generateContent image response.
+- Video generation through Gemini Veo long-running operations.
+- Text-to-speech through Gemini TTS.
+- Browser-side exports for Markdown, TXT, HTML, JSON, CSV, PDF, DOCX, XLSX and PPTX.
+- Existing single-agent and multi-agent chat remain available.
+
+## Deploy the backend
+
+1. Create a Cloudflare account and a Worker named `ai-team-studio-api`.
+2. Install Wrangler locally: `npm install -g wrangler`, then `wrangler login`.
+3. From the repository's `worker` folder, run:
+   ```sh
+   wrangler secret put GEMINI_API_KEY
+   wrangler deploy
+   ```
+   Paste your Gemini API key only into the secret prompt. Never commit it to Git.
+4. In Cloudflare Worker settings, set `ALLOWED_ORIGIN` to the exact Pages origin:
+   `https://vodaivungzvo-cell.github.io`
+5. Open the app → Studio → Kết nối and paste the Worker URL. Save, then test the image/TTS tools.
+
+The Worker intentionally has no public API-key input route. It reads the key from the Cloudflare secret `GEMINI_API_KEY`.
+
+## Optional GitHub Actions deployment
+
+Add these GitHub repository secrets:
+- `CLOUDFLARE_API_TOKEN`: token with permission to edit/deploy Workers.
+- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account ID.
+
+Then the workflow `.github/workflows/deploy-worker.yml` can deploy the Worker when files under `worker/**` change.
+
+## Important notes
+
+- Model availability, billing, regional availability and quotas are controlled by Google. Veo access is not guaranteed for every API account.
+- Audio tool currently creates spoken narration (TTS), not music.
+- The browser-only mode uses the Gemini key already stored in this browser's localStorage. Prefer the Worker for a shared public website.
+- The Worker has strict origin checks and validates model names and prompt sizes. Set the exact public site origin; do not use `*` for a public deployment.
+- This is a starter backend, not an unlimited free AI service. Provider usage may incur charges.
