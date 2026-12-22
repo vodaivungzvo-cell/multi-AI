@@ -1,14 +1,15 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 (function bootNativeUpdater() {
   const root = window.MultiAI || (window.MultiAI = {});
   const RELEASE_API = 'https://vodaivungzvo-cell.github.io/multi-AI/ota/latest.json';
   const VERSION_KEY = 'multi-ai-ota-applied-version';
+  const LocalOtaBridge = registerPlugin('LocalOtaBridge');
   const state = root.nativeUpdater = {
     provider: 'github-pages', state: Capacitor.isNativePlatform() ? 'checking' : 'web',
-    availableVersion: null, currentVersion: null, downloadPage: null,
-    downloadPercent: 0, lastError: null, checkForUpdates, installUpdate
+    availableVersion: null, currentVersion: null, downloadPage: null, localFile: false,
+    downloadPercent: 0, lastError: null, checkForUpdates, installUpdate, importLocalZip
   };
   let pendingAssetUrl = null, checking = null, installing = null;
 
@@ -29,7 +30,32 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
   }
 
   async function checkForUpdates() {
-    if (!Capacitor.isNativePlatform()) {
+    async function importLocalZip() {
+    if (!Capacitor.isNativePlatform()) throw new Error('Nhập ZIP OTA chỉ khả dụng trong APK Android.');
+    const versionInput = document.getElementById('ota-local-version');
+    const version = String(versionInput?.value || '').trim();
+    if (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+      throw new Error('Hãy nhập phiên bản OTA dạng 1.0.123 trước khi chọn ZIP.');
+    }
+    try {
+      state.state = 'checking'; publish('Đang mở bộ chọn file OTA…');
+      const picked = await LocalOtaBridge.pickZip();
+      if (!picked?.url) throw new Error('Không nhận được file OTA.');
+      pendingAssetUrl = picked.url;
+      state.availableVersion = version;
+      state.localFile = true;
+      state.lastError = null;
+      state.state = 'available';
+      publish('Đã nhận ' + (picked.fileName || 'file OTA') + ' (' + Math.round((picked.size || 0) / 1024 / 1024 * 10) / 10 + ' MB). Sẵn sàng xác minh và cài bản ' + version + '.');
+      return { available: true, version, local: true };
+    } catch (error) {
+      state.state = 'error'; state.lastError = String(error?.message || error);
+      publish('Không nhập được ZIP OTA: ' + state.lastError);
+      throw error;
+    }
+  }
+
+  if (!Capacitor.isNativePlatform()) {
       state.state = 'web'; state.downloadPage = 'https://github.com/vodaivungzvo-cell/multi-AI/releases';
       publish('Đây là bản web. APK Android có tại trang tải GitHub Releases.');
       return { available: false, native: false, downloadPage: state.downloadPage };
@@ -65,7 +91,7 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
           return { available: false, version, downloadPage };
         }
         state.state = 'available';
-        publish('Có bản cập nhật ' + version + '! Có thể tải gói hoặc cài ngay trong ứng dụng.');
+        state.localFile = false; publish('Có bản OTA ' + version + '. Bạn có thể tải và cài khi sẵn sàng.');
         return { available: true, version, downloadPage, url: downloadUrl };
       } catch (error) {
         state.state = 'error'; state.lastError = String(error?.message || error);
@@ -84,11 +110,13 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
       try {
         state.state = 'downloading'; state.downloadPercent = 0; publish('Đang tải gói cập nhật…');
         const bundle = await CapacitorUpdater.download({ url: pendingAssetUrl, version: state.availableVersion });
+        if (state.localFile) { try { await LocalOtaBridge.stopServing(); } catch (_) {} }
         state.state = 'installing'; publish('Đã tải xong. Đang áp dụng bản cập nhật…');
         localStorage.setItem(VERSION_KEY, state.availableVersion);
         await CapacitorUpdater.set({ id: bundle.id });
         return { ok: true, version: state.availableVersion };
       } catch (error) {
+        if (state.localFile) { try { await LocalOtaBridge.stopServing(); } catch (_) {} }
         if (previousVersion) localStorage.setItem(VERSION_KEY, previousVersion); else localStorage.removeItem(VERSION_KEY);
         state.state = 'error'; state.lastError = String(error?.message || error);
         publish('Cập nhật thất bại; bản đang dùng vẫn được giữ nguyên. ' + state.lastError); throw error;
@@ -102,8 +130,7 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
     publish('Bản web đang hoạt động. APK Android có tại trang Releases.'); return;
   }
   CapacitorUpdater.notifyAppReady().then(() => {
-    state.state = 'ready'; publish('Ứng dụng đã sẵn sàng. Đang kiểm tra cập nhật nền…');
-    window.setTimeout(() => checkForUpdates().catch(() => {}), 1200);
+    state.state = 'ready'; publish('Ứng dụng đã sẵn sàng. Không tự kiểm tra hay tự cài cập nhật. Hãy nhấn “Kiểm tra cập nhật” khi bạn muốn.');
   }).catch(error => {
     state.state = 'error'; state.lastError = String(error?.message || error);
     publish('Không xác nhận được ứng dụng: ' + state.lastError);
