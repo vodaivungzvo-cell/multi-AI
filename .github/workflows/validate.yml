@@ -1,7 +1,7 @@
 name: Validate application
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "feature/**"]
   pull_request:
     branches: ["main"]
 jobs:
@@ -12,6 +12,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install Rust toolchain and cross targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown,aarch64-linux-android
+      - name: Check Rust formatting
+        working-directory: local-ai
+        run: cargo fmt --all -- --check
+      - name: Test Rust core
+        working-directory: local-ai
+        run: cargo test --workspace
+      - name: Check WebAssembly target
+        working-directory: local-ai
+        run: cargo check --workspace --target wasm32-unknown-unknown
+      - name: Check Android target
+        working-directory: local-ai
+        run: cargo check --workspace --target aarch64-linux-android
       - name: Check browser JavaScript
         run: |
           python - <<'PY'
@@ -23,5 +39,6 @@ jobs:
           open("/tmp/app.js", "w", encoding="utf-8").write(scripts[-1])
           PY
           node --check /tmp/app.js
+          node --check local-ai/bridge.js
       - name: Check Cloudflare Worker syntax
         run: node --check worker/worker.js
