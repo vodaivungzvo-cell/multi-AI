@@ -1300,7 +1300,7 @@
 
 ${m.content}
 `;
-        }).join('\\n---\\n\\n');
+        }).join('\n---\n\n');
         mime = 'text/markdown';
       }
       downloadTextFile(content, `chat_${Date.now()}.${ext}`, mime + ';charset=utf-8');
