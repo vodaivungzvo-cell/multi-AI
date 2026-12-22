@@ -24,6 +24,7 @@ When the user asks for an image in Multi-Agent mode:
 - The Lead creates one additional independent image while preparing the final response.
 - The final Lead message collects the Workers' images and the Lead's own image. Thus a team of 5 agents (Lead + 4 Workers) returns 5 separate images; images are not merged into a collage.
 - Each image card can be exported as SVG, PNG, JPG/JPEG, or WebP. Raster formats are rendered in the browser with Canvas.
+- The final team response also offers **Ghép thành 1 PNG** to create a single contact sheet containing all team images, while keeping the original individual images available.
 
 The built-in image tool creates self-contained SVG vector artwork from model-generated markup. It does not require a separate image-generation API, but it is not a photorealistic diffusion model. The model still needs a working chat provider to produce the SVG.
 
