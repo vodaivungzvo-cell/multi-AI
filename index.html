@@ -2,7 +2,12 @@
 <html lang="vi" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111114" />
+  <meta name="description" content="AI Team Studio — không gian làm việc Multi-AI, hỗ trợ chế độ ngoại tuyến." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/app-icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/app-icon.svg" />
   <title>AI Team Studio — Đơn & Đa Agent</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -169,12 +174,84 @@
       to { opacity: 1; transform: translateY(0); }
     }
     :root{color-scheme:dark} body{background:radial-gradient(ellipse at 50% -18%,rgba(79,70,229,.16),transparent 48%)} header,footer,#sub-bar{backdrop-filter:blur(18px)} button,input,select,textarea{transition:border-color .18s,background-color .18s,transform .18s,box-shadow .18s} button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #818cf8;outline-offset:2px} .modal-card{box-shadow:0 24px 90px rgba(0,0,0,.58)} #chat-messages{overscroll-behavior:contain;scrollbar-gutter:stable} .md-body pre{max-width:100%;overflow-x:auto} .md-body img{max-width:100%;height:auto;border-radius:12px} @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+    /* Phase 2: responsive visual system; keep existing app markup and actions intact. */
+    :root {
+      --app-bg: #09090f;
+      --app-surface: rgba(20,20,29,.92);
+      --app-line: rgba(148,163,184,.16);
+      --app-accent: #818cf8;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body { min-height: 100%; background-color: var(--app-bg); }
+    body {
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(99,102,241,.14), transparent 34%),
+        radial-gradient(ellipse at 88% 10%, rgba(139,92,246,.10), transparent 30%),
+        var(--app-bg);
+    }
+    header {
+      padding-top: env(safe-area-inset-top, 0px);
+      background: rgba(13,13,20,.88) !important;
+      border-bottom-color: var(--app-line) !important;
+      box-shadow: 0 8px 28px rgba(0,0,0,.16);
+    }
+    #sub-bar { background: rgba(17,17,25,.78) !important; border-color: var(--app-line) !important; }
+    footer {
+      padding-bottom: calc(.75rem + var(--safe-bottom));
+      background: rgba(15,15,22,.94) !important;
+      border-color: var(--app-line) !important;
+    }
+    #chat-messages { background: linear-gradient(180deg,rgba(255,255,255,.012),transparent 180px); }
+    .drawer-left, .modal-card { background: #12121b !important; border-color: var(--app-line) !important; }
+    .modal-sheet { padding-bottom: var(--safe-bottom); }
+    button, input, select, textarea { touch-action: manipulation; }
+    button:active { filter: brightness(1.12); }
+    input, textarea, select {
+      color-scheme: dark;
+      max-width: 100%;
+    }
+    .md-body { overflow-wrap: anywhere; }
+    .md-body pre, .code-wrap { max-width: 100%; }
+    #network-pill {
+      display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+      border:1px solid rgba(74,222,128,.22); border-radius:999px;
+      padding:6px 9px; color:#86efac; background:rgba(34,197,94,.08);
+      font-size:10px; font-weight:800; letter-spacing:.06em;
+    }
+    #network-pill .network-dot { width:7px; height:7px; border-radius:50%; background:#4ade80; }
+    #network-pill.is-offline {
+      color:#fbbf24; border-color:rgba(251,191,36,.28); background:rgba(245,158,11,.09);
+    }
+    #network-pill.is-offline .network-dot { background:#fbbf24; }
+    #offline-banner {
+      position:fixed; z-index:85; top:calc(58px + env(safe-area-inset-top,0px));
+      left:12px; right:12px; display:none; align-items:flex-start; gap:9px;
+      max-width:720px; margin:0 auto; padding:11px 13px;
+      border:1px solid rgba(245,158,11,.32); border-radius:14px;
+      background:rgba(39,29,12,.96); color:#fde68a; font-size:12px; line-height:1.45;
+      box-shadow:0 12px 32px rgba(0,0,0,.35); backdrop-filter:blur(14px);
+    }
+    #offline-banner.visible { display:flex; }
+    #offline-banner strong { color:#fff7d6; }
+    @media (max-width:420px) {
+      #network-pill { padding:6px 7px; font-size:9px; }
+      #network-pill .network-label { display:none; }
+      header { gap:4px !important; }
+      #chat-messages { padding-left:10px !important; padding-right:10px !important; }
+      .modal-card { max-height:94dvh !important; }
+    }
+    @media (min-width:900px) {
+      #chat-messages { padding-left:max(24px,calc((100vw - 980px)/2)) !important; padding-right:max(24px,calc((100vw - 980px)/2)) !important; }
+    }
+
   </style>
 </head>
 <body class="flex flex-col h-[100dvh] w-full bg-bg text-zinc-100 select-none sm:select-auto">
 
   <!-- Toast thông báo (thay thế hoàn toàn alert) -->
   <div id="toast-container"></div>
+  <div id="offline-banner" role="status" aria-live="polite"><span aria-hidden="true">◉</span><div><strong>Đang ngoại tuyến.</strong> Lịch sử và tính năng cục bộ vẫn dùng được; gọi AI Cloud cần kết nối mạng.</div></div>
 
   <!-- Backdrop cho Sidebar Lịch sử -->
   <div id="sidebar-backdrop" class="drawer-backdrop" onclick="toggleSidebar(false)"></div>
@@ -254,6 +331,7 @@
         <span id="demo-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
       </button>
     </div>
+        <span id="network-pill" aria-label="Trạng thái kết nối"><span class="network-dot"></span><span class="network-label">ONLINE</span></span>
   </header>
 
   <!-- Thanh trạng thái nhanh dưới header -->
@@ -973,6 +1051,7 @@
       saveState();
       applyModeUI();
       renderMessages();
+      registerOfflineShell();
     }
 
     function applyModeUI() {
@@ -2573,6 +2652,32 @@
         else {let content=raw,mime='text/plain;charset=utf-8',ext=type;if(type==='html')mime='text/html;charset=utf-8';if(type==='json'){JSON.parse(raw);mime='application/json;charset=utf-8';}if(type==='csv')mime='text/csv;charset=utf-8';downloadTextFile(content,name+'.'+ext,mime);}
         status.textContent='Đã tạo tệp '+name+'.'+type;
       }catch(e){status.textContent='Lỗi tạo tệp: '+e.message;}
+    }
+
+
+    function updateNetworkStatus() {
+      const offline = !navigator.onLine;
+      const pill = document.getElementById('network-pill');
+      const banner = document.getElementById('offline-banner');
+      if (pill) {
+        pill.classList.toggle('is-offline', offline);
+        const label = pill.querySelector('.network-label');
+        if (label) label.textContent = offline ? 'OFFLINE' : 'ONLINE';
+        pill.setAttribute('aria-label', offline ? 'Đang ngoại tuyến' : 'Đang trực tuyến');
+      }
+      if (banner) banner.classList.toggle('visible', offline);
+    }
+    async function registerOfflineShell() {
+      updateNetworkStatus();
+      window.addEventListener('online', updateNetworkStatus);
+      window.addEventListener('offline', updateNetworkStatus);
+      if (!('serviceWorker' in navigator)) return;
+      try {
+        const registration = await navigator.serviceWorker.register('./service-worker.js', { scope: './' });
+        registration.update().catch(() => {});
+      } catch (error) {
+        console.warn('Offline shell registration failed:', error);
+      }
     }
 
     window.addEventListener('DOMContentLoaded', () => {
