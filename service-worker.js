@@ -9,7 +9,8 @@ const SHELL_FILES = [
   "./offline.html",
   "./icons/app-icon.svg",
   "./local-ai/bridge.js",
-  "./local-ai/webgpu-adapter.js"
+  "./local-ai/webgpu-adapter.js",
+  "./local-ai/local-ui.js"
 ];
 const OPTIONAL_CDN = [
   "https://cdn.tailwindcss.com",
