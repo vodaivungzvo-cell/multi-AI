@@ -19,7 +19,13 @@
     'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',
     'Qwen2.5-3B-Instruct-q4f16_1-MLC',
     'Llama-3.2-3B-Instruct-q4f16_1-MLC',
-    'SmolLM2-1.7B-Instruct-q4f16_1-MLC'
+    'SmolLM2-1.7B-Instruct-q4f16_1-MLC',
+    'SmolLM2-135M-Instruct-q0f32-MLC',
+    'Qwen2-1.5B-Instruct-q4f16_1-MLC',
+    'Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC',
+    'Qwen2.5-Math-1.5B-Instruct-q4f16_1-MLC',
+    'Qwen3-1.7B-q4f16_1-MLC',
+    'gemma-2-2b-it-q4f16_1-MLC'
   ]);
 
   let engine = null;
