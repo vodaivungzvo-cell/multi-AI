@@ -11,7 +11,7 @@ pub mod scheduler;
 pub mod storage;
 pub mod system;
 
-pub use config::{EngineConfig, ConfigError};
+pub use config::{ConfigError, EngineConfig};
 pub use memory::{MemoryBudget, MemoryBudgetError, MemoryReservation};
 pub use protocol::{EngineOperation, EngineRequest, EngineResponse, EngineStatus};
 pub use scheduler::{Priority, ScheduledTask, Scheduler, SchedulerError};
