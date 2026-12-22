@@ -61,11 +61,11 @@ function mount(){
   $('local-download').disabled=s.state==='loading';$('local-download').textContent=s.inferenceAvailable?'✓ Mô hình đã sẵn sàng':s.state==='loading'?'Đang tải…':'↓ Tải / chuẩn bị mô hình';
   const gpu=s.webgpuAvailable?'WebGPU: có':'WebGPU: không có';
   const storage=navigator.storage;
-  $('local-diagnostics').textContent=gpu+' · Runtime: '+(s.runtime||'chưa khởi tạo')+' · Trạng thái: '+(s.state||'unknown')+(s.warning?' · '+s.warning:'');
+  const ram=Number(navigator.deviceMemory||0);\n  const ramLabel=ram?' · RAM trình duyệt ~'+ram+' GB':' ';\n  const lowRam=ram&&ram<=4?' · Ưu tiên SmolLM2 360M hoặc Qwen2 0.5B trên máy ít RAM':'';\n  $('local-diagnostics').textContent=gpu+ramLabel+' · Runtime: '+(s.runtime||'chưa khởi tạo')+' · Trạng thái: '+(s.state||'unknown')+lowRam+(s.warning?' · '+s.warning:'');
   if(storage?.estimate) storage.estimate().then(q=>{
     const used=Number(q.usage||0),quota=Number(q.quota||0);
     const fmt=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':(n/1048576).toFixed(0)+' MB';
-    $('local-diagnostics').textContent=gpu+' · Bộ nhớ web: '+fmt(used)+(quota?' / '+fmt(quota):'')+' · '+(s.state||'unknown')+(s.warning?' · '+s.warning:'');
+    $('local-diagnostics').textContent=gpu+ramLabel+' · Bộ nhớ web: '+fmt(used)+(quota?' / '+fmt(quota):'')+' · '+(s.state||'unknown')+lowRam+(s.warning?' · '+s.warning:'');
   }).catch(()=>{});
  }
  function applyMode(active){
