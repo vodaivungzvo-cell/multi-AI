@@ -7,6 +7,7 @@
 pub mod config;
 pub mod domain;
 pub mod memory;
+pub mod keyboard;
 pub mod protocol;
 pub mod scheduler;
 pub mod storage;
