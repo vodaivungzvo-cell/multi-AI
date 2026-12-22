@@ -246,6 +246,7 @@
       <button id="btn-team-setup" onclick="openTeamModal()" class="hidden px-2.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-semibold items-center gap-1" title="Setup đội hình AI">
         <span>Đội hình</span>
       </button>
+      <button onclick="openStudio()" class="px-2.5 py-2 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/30 border border-fuchsia-500/40 text-fuchsia-200 text-xs font-bold" title="AI Creative Studio">✦ Studio</button>
       <button onclick="openSettings()" class="p-2 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 text-zinc-300 relative" title="Cài đặt API Key & Model">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
         <span id="demo-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
@@ -482,6 +483,64 @@
         </button>
       </div>
       <div id="quick-leader-list" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- AI CREATIVE STUDIO -->
+  <div id="studio-modal" class="modal-sheet" onclick="if(event.target===this) closeStudio()">
+    <div class="modal-card" style="max-width:980px;height:90vh;max-height:94vh">
+      <div class="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
+        <div><h2 class="font-bold text-white">✦ AI Creative Studio</h2><p class="text-[11px] text-zinc-400">Tạo ảnh · Video · Giọng nói · Tài liệu</p></div>
+        <button onclick="closeStudio()" class="px-3 py-2 rounded-xl bg-zinc-800 text-xs">Đóng</button>
+      </div>
+      <div class="px-3 pt-3 flex gap-2 overflow-x-auto border-b border-border shrink-0">
+        <button id="studio-tab-image" onclick="switchStudioTab('image')" class="studio-tab px-3 py-2 text-xs font-bold rounded-t-lg bg-fuchsia-600 text-white">🎨 Ảnh</button>
+        <button id="studio-tab-video" onclick="switchStudioTab('video')" class="studio-tab px-3 py-2 text-xs font-bold rounded-t-lg bg-zinc-800 text-zinc-300">🎬 Video</button>
+        <button id="studio-tab-audio" onclick="switchStudioTab('audio')" class="studio-tab px-3 py-2 text-xs font-bold rounded-t-lg bg-zinc-800 text-zinc-300">🔊 Giọng nói</button>
+        <button id="studio-tab-files" onclick="switchStudioTab('files')" class="studio-tab px-3 py-2 text-xs font-bold rounded-t-lg bg-zinc-800 text-zinc-300">📁 Tài liệu</button>
+        <button id="studio-tab-config" onclick="switchStudioTab('config')" class="studio-tab px-3 py-2 text-xs font-bold rounded-t-lg bg-zinc-800 text-zinc-300">⚙️ Kết nối</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <section id="studio-pane-image" class="studio-pane space-y-3">
+          <div><h3 class="font-bold text-sm">Tạo hình ảnh bằng Gemini</h3><p class="text-xs text-zinc-400 mt-1">Mô tả càng cụ thể càng tốt. Kết quả có thể tải về thiết bị.</p></div>
+          <textarea id="studio-image-prompt" rows="4" class="w-full rounded-xl bg-bg border border-border p-3 text-sm outline-none focus:border-fuchsia-500" placeholder="Ví dụ: Một thành phố tương lai bên bờ biển, phong cách concept art điện ảnh..."></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="studio-image-model" class="rounded-xl bg-bg border border-border p-2.5 text-xs"><option value="gemini-2.0-flash-preview-image-generation">Gemini Image (preview)</option><option value="gemini-2.5-flash-image">Gemini 2.5 Flash Image</option></select>
+            <select id="studio-image-ratio" class="rounded-xl bg-bg border border-border p-2.5 text-xs"><option value="1:1">Vuông 1:1</option><option value="16:9">Ngang 16:9</option><option value="9:16">Dọc 9:16</option><option value="4:3">4:3</option></select>
+          </div>
+          <button onclick="studioGenerateImage()" class="w-full rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 py-3 text-sm font-bold">✨ Tạo ảnh</button>
+          <div id="studio-image-status" class="text-xs text-zinc-400"></div>
+          <div id="studio-image-result" class="space-y-2"></div>
+        </section>
+        <section id="studio-pane-video" class="studio-pane hidden space-y-3">
+          <div><h3 class="font-bold text-sm">Tạo video bằng Veo</h3><p class="text-xs text-zinc-400 mt-1">Tác vụ video có thể mất vài phút và phụ thuộc quyền truy cập model/API.</p></div>
+          <textarea id="studio-video-prompt" rows="4" class="w-full rounded-xl bg-bg border border-border p-3 text-sm outline-none" placeholder="Mô tả video, chuyển động camera, bối cảnh, ánh sáng, phong cách..."></textarea>
+          <div class="grid grid-cols-2 gap-2"><select id="studio-video-model" class="rounded-xl bg-bg border border-border p-2.5 text-xs"><option value="veo-2.0-generate-001">Veo 2</option><option value="veo-3.0-generate-preview">Veo 3 (nếu tài khoản được cấp)</option></select><select id="studio-video-ratio" class="rounded-xl bg-bg border border-border p-2.5 text-xs"><option value="16:9">Ngang 16:9</option><option value="9:16">Dọc 9:16</option></select></div>
+          <button onclick="studioGenerateVideo()" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 text-sm font-bold">🎬 Bắt đầu tạo video</button>
+          <div id="studio-video-status" class="text-xs text-zinc-400"></div><div id="studio-video-result"></div>
+        </section>
+        <section id="studio-pane-audio" class="studio-pane hidden space-y-3">
+          <div><h3 class="font-bold text-sm">Chuyển văn bản thành giọng nói</h3><p class="text-xs text-zinc-400 mt-1">Tạo lời đọc bằng Gemini TTS. Đây là tổng hợp giọng nói, không phải dịch vụ tạo nhạc.</p></div>
+          <textarea id="studio-audio-text" rows="5" class="w-full rounded-xl bg-bg border border-border p-3 text-sm outline-none" placeholder="Nhập nội dung muốn đọc..."></textarea>
+          <div class="grid grid-cols-2 gap-2"><select id="studio-voice" class="rounded-xl bg-bg border border-border p-2.5 text-xs"><option value="Kore">Kore</option><option value="Puck">Puck</option><option value="Charon">Charon</option><option value="Fenrir">Fenrir</option><option value="Aoede">Aoede</option></select><select id="studio-tts-model" class="rounded-xl bg-bg border border-border p-2.5 text-xs"><option value="gemini-2.5-flash-preview-tts">Gemini Flash TTS</option><option value="gemini-2.5-pro-preview-tts">Gemini Pro TTS</option></select></div>
+          <button onclick="studioGenerateAudio()" class="w-full rounded-xl bg-sky-600 hover:bg-sky-500 py-3 text-sm font-bold">🔊 Tạo giọng đọc</button><div id="studio-audio-status" class="text-xs text-zinc-400"></div><div id="studio-audio-result"></div>
+        </section>
+        <section id="studio-pane-files" class="studio-pane hidden space-y-3">
+          <div><h3 class="font-bold text-sm">Trình tạo tệp</h3><p class="text-xs text-zinc-400 mt-1">Tạo nhanh tài liệu từ nội dung. Các định dạng nâng cao sẽ tải thư viện cần thiết khi bạn chọn.</p></div>
+          <input id="studio-file-name" class="w-full rounded-xl bg-bg border border-border p-3 text-sm" value="tai-lieu-moi" placeholder="Tên tệp"/>
+          <select id="studio-file-type" class="w-full rounded-xl bg-bg border border-border p-3 text-sm"><option value="md">Markdown (.md)</option><option value="txt">Văn bản (.txt)</option><option value="html">Trang HTML (.html)</option><option value="json">JSON (.json)</option><option value="csv">CSV (.csv)</option><option value="pdf">PDF (.pdf)</option><option value="docx">Word (.docx)</option><option value="xlsx">Excel (.xlsx)</option><option value="pptx">PowerPoint (.pptx)</option></select>
+          <textarea id="studio-file-content" rows="10" class="w-full rounded-xl bg-bg border border-border p-3 text-sm font-mono outline-none" placeholder="Nhập nội dung hoặc dán nội dung do AI tạo..."></textarea>
+          <button onclick="studioCreateFile()" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 py-3 text-sm font-bold">⬇ Tạo và tải tệp</button><div id="studio-file-status" class="text-xs text-zinc-400"></div>
+        </section>
+        <section id="studio-pane-config" class="studio-pane hidden space-y-3">
+          <h3 class="font-bold text-sm">Kết nối dịch vụ</h3>
+          <p class="text-xs text-zinc-400">Mặc định Studio dùng API Key Gemini đã nhập trong Cài đặt. Có thể cấu hình Cloudflare Worker để giữ khóa bí mật ở máy chủ thay vì trình duyệt.</p>
+          <label class="block text-xs text-zinc-300">URL Cloudflare Worker (tùy chọn)</label><input id="studio-worker-url" class="w-full rounded-xl bg-bg border border-border p-3 text-xs font-mono" placeholder="https://ten-worker.ten-tai-khoan.workers.dev"/>
+          <button onclick="saveStudioConfig()" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold">Lưu kết nối</button>
+          <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-200">Bảo mật: Repo Public không chứa API Key. Nếu nhập key ở Cài đặt hiện tại, key được lưu trong localStorage của trình duyệt và được gửi trực tiếp tới nhà cung cấp AI. Không chia sẻ thiết bị hoặc bản sao lưu trình duyệt có chứa key.</div>
+          <div class="text-xs text-zinc-400">Backend mẫu nằm trong thư mục <code>worker/</code>. Cần cấu hình GEMINI_API_KEY dưới dạng Secret trên Cloudflare trước khi sử dụng Worker.</div>
+        </section>
+      </div>
     </div>
   </div>
 
@@ -1927,6 +1986,152 @@
     /*************************************************************
      * 11. KHỞI TẠO ỨNG DỤNG
      *************************************************************/
+    /*************************************************************
+     * AI CREATIVE STUDIO — IMAGE / VIDEO / TTS / FILE EXPORT
+     *************************************************************/
+    let studioVideoTimer = null;
+    function openStudio() {
+      document.getElementById('studio-modal').classList.add('open');
+      const u = document.getElementById('studio-worker-url');
+      if (u) u.value = settings.studioWorkerUrl || '';
+      switchStudioTab('image');
+    }
+    function closeStudio() {
+      document.getElementById('studio-modal').classList.remove('open');
+      if (studioVideoTimer) { clearTimeout(studioVideoTimer); studioVideoTimer = null; }
+    }
+    function switchStudioTab(tab) {
+      document.querySelectorAll('.studio-pane').forEach(x => x.classList.add('hidden'));
+      document.querySelectorAll('.studio-tab').forEach(x => { x.classList.remove('bg-fuchsia-600','text-white'); x.classList.add('bg-zinc-800','text-zinc-300'); });
+      document.getElementById('studio-pane-'+tab).classList.remove('hidden');
+      const b=document.getElementById('studio-tab-'+tab); b.classList.remove('bg-zinc-800','text-zinc-300'); b.classList.add('bg-fuchsia-600','text-white');
+    }
+    function saveStudioConfig() {
+      settings.studioWorkerUrl = document.getElementById('studio-worker-url').value.trim().replace(/\/+$/,'');
+      saveState(); showToast('Đã lưu cấu hình Studio.');
+    }
+    function studioGetGeminiKey() {
+      const list=(settings.apiKeys||[]).filter(k=>k && k.provider==='gemini' && k.apiKey && k.apiKey.trim());
+      if(!list.length) throw new Error('Chưa có Gemini API Key. Vào Cài đặt → API Keys để thêm key.');
+      const selected=list.find(k=>k.id===settings.singleKeyId) || list[0];
+      return {key:selected.apiKey.trim(),base:(selected.baseUrl||'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/,'')};
+    }
+    async function studioRequest(path, payload, keyInfo) {
+      const worker=(settings.studioWorkerUrl||'').trim();
+      if(worker) {
+        const res=await fetch(worker+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok) throw new Error(data.error||('Worker HTTP '+res.status));
+        return data;
+      }
+      const {key,base}=keyInfo||studioGetGeminiKey();
+      const url=base+'/models/'+encodeURIComponent(payload.model)+':'+payload.action+'?key='+encodeURIComponent(key);
+      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload.body||{})});
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error(data.error?.message||('Gemini HTTP '+res.status));
+      return data;
+    }
+    function studioDataUrl(mime,b64){return 'data:'+(mime||'application/octet-stream')+';base64,'+b64;}
+    function studioSaveDataUrl(dataUrl,name) {
+      const a=document.createElement('a'); a.href=dataUrl; a.download=name; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();
+    }
+    async function studioGenerateImage() {
+      const prompt=document.getElementById('studio-image-prompt').value.trim(); if(!prompt){showToast('Hãy nhập mô tả ảnh.');return;}
+      const status=document.getElementById('studio-image-status'), out=document.getElementById('studio-image-result');
+      status.textContent='Đang gửi yêu cầu tạo ảnh...'; out.innerHTML='';
+      try {
+        const model=document.getElementById('studio-image-model').value, ratio=document.getElementById('studio-image-ratio').value;
+        const data=await studioRequest('/api/image',{model,prompt,aspectRatio:ratio,action:'generateContent',body:{contents:[{parts:[{text:prompt+'\nAspect ratio: '+ratio}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}}});
+        const parts=data.candidates?.[0]?.content?.parts||data.images||[];
+        const imagePart=parts.find(p=>p.inlineData?.data)||parts.find(p=>p.data);
+        if(!imagePart) throw new Error('API không trả về dữ liệu ảnh. Kiểm tra model và quyền truy cập.');
+        const mime=imagePart.inlineData?.mimeType||imagePart.mimeType||'image/png', b64=imagePart.inlineData?.data||imagePart.data;
+        const url=studioDataUrl(mime,b64);
+        out.innerHTML='<img class="w-full rounded-xl border border-border" alt="Ảnh AI tạo" src="'+url+'"><button id="studio-image-download" class="px-4 py-2 rounded-xl bg-emerald-600 text-xs font-bold">Tải ảnh</button>';
+        document.getElementById('studio-image-download').onclick=()=>studioSaveDataUrl(url,'ai-image-'+Date.now()+'.png');
+        status.textContent='Đã tạo ảnh thành công.';
+      } catch(e){status.textContent='Lỗi: '+e.message;showToast('Không thể tạo ảnh.');}
+    }
+    async function studioGenerateVideo() {
+      const prompt=document.getElementById('studio-video-prompt').value.trim(); if(!prompt){showToast('Hãy nhập mô tả video.');return;}
+      const status=document.getElementById('studio-video-status'), out=document.getElementById('studio-video-result');
+      status.textContent='Đang khởi tạo tác vụ video...'; out.innerHTML='';
+      try {
+        const model=document.getElementById('studio-video-model').value, ratio=document.getElementById('studio-video-ratio').value;
+        const worker=(settings.studioWorkerUrl||'').trim();
+        let operation;
+        if(worker) {
+          const r=await fetch(worker+'/api/video',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,prompt,aspectRatio:ratio})});
+          const d=await r.json(); if(!r.ok) throw new Error(d.error||'Worker video error'); operation=d.name||d.operationName;
+        } else {
+          const {key,base}=studioGetGeminiKey();
+          const r=await fetch(base+'/models/'+encodeURIComponent(model)+':predictLongRunning?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instances:[{prompt}],parameters:{aspectRatio:ratio}})});
+          const d=await r.json(); if(!r.ok) throw new Error(d.error?.message||'Veo HTTP '+r.status); operation=d.name;
+        }
+        if(!operation) throw new Error('Nhà cung cấp không trả operation ID.');
+        status.textContent='Đã gửi tác vụ. Đang chờ video hoàn tất...';
+        studioPollVideo(operation,0);
+      } catch(e){status.textContent='Lỗi: '+e.message;}
+    }
+    async function studioPollVideo(operation,attempt) {
+      const status=document.getElementById('studio-video-status'), out=document.getElementById('studio-video-result');
+      if(attempt>90){status.textContent='Đã chờ quá lâu. Hãy thử kiểm tra lại sau.';return;}
+      try {
+        const worker=(settings.studioWorkerUrl||'').trim(); let d;
+        if(worker){const r=await fetch(worker+'/api/video/status?name='+encodeURIComponent(operation));d=await r.json();if(!r.ok)throw new Error(d.error||'Status error');}
+        else {const {key,base}=studioGetGeminiKey();const r=await fetch(base+'/'+operation+'?key='+encodeURIComponent(key));d=await r.json();if(!r.ok)throw new Error(d.error?.message||'Polling HTTP '+r.status);}
+        if(d.done){
+          if(d.error) throw new Error(d.error.message||JSON.stringify(d.error));
+          const video=d.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri||d.response?.generatedVideos?.[0]?.video?.uri||d.videoUrl;
+          if(!video) throw new Error('Tác vụ hoàn tất nhưng không tìm thấy URL video trong phản hồi.');
+          let finalUrl=video;
+          if(!worker){const {key}=studioGetGeminiKey();finalUrl=video+(video.includes('?')?'&':'?')+'key='+encodeURIComponent(key);}
+          out.innerHTML='<video controls playsinline class="w-full rounded-xl border border-border" src="'+finalUrl+'"></video><a class="inline-block mt-2 px-4 py-2 rounded-xl bg-emerald-600 text-xs font-bold" href="'+finalUrl+'" target="_blank" rel="noopener">Mở / tải video</a>';
+          status.textContent='Video đã hoàn tất.';return;
+        }
+        status.textContent='Đang xử lý video... ('+(attempt+1)+')';
+        studioVideoTimer=setTimeout(()=>studioPollVideo(operation,attempt+1),10000);
+      } catch(e){status.textContent='Lỗi khi kiểm tra video: '+e.message;}
+    }
+    function studioBytesToWav(base64,sampleRate=24000) {
+      const bin=atob(base64), pcm=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)pcm[i]=bin.charCodeAt(i);
+      const buffer=new ArrayBuffer(44+pcm.length), view=new DataView(buffer);
+      const write=(o,t)=>{for(let i=0;i<t.length;i++)view.setUint8(o+i,t.charCodeAt(i));};
+      write(0,'RIFF');view.setUint32(4,36+pcm.length,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,pcm.length,true);new Uint8Array(buffer,44).set(pcm);
+      return new Blob([buffer],{type:'audio/wav'});
+    }
+    async function studioGenerateAudio() {
+      const textValue=document.getElementById('studio-audio-text').value.trim();if(!textValue){showToast('Hãy nhập văn bản.');return;}
+      const status=document.getElementById('studio-audio-status'),out=document.getElementById('studio-audio-result');status.textContent='Đang tổng hợp giọng nói...';out.innerHTML='';
+      try {
+        const model=document.getElementById('studio-tts-model').value, voice=document.getElementById('studio-voice').value;
+        const data=await studioRequest('/api/tts',{model,action:'generateContent',body:{contents:[{parts:[{text:textValue}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}}});
+        const parts=data.candidates?.[0]?.content?.parts||data.parts||[];
+        const audio=parts.find(p=>p.inlineData?.data)||parts.find(p=>p.data);if(!audio)throw new Error('Không có dữ liệu âm thanh trả về.');
+        const b64=audio.inlineData?.data||audio.data, wav=studioBytesToWav(b64), url=URL.createObjectURL(wav);
+        out.innerHTML='<audio controls class="w-full" src="'+url+'"></audio><button id="studio-audio-download" class="mt-2 px-4 py-2 rounded-xl bg-emerald-600 text-xs font-bold">Tải WAV</button>';
+        document.getElementById('studio-audio-download').onclick=()=>studioSaveDataUrl('data:audio/wav;base64,'+btoa(String.fromCharCode(...new Uint8Array([]))),'voice.wav');
+        const dl=document.getElementById('studio-audio-download');dl.onclick=()=>{const a=document.createElement('a');a.href=url;a.download='ai-voice-'+Date.now()+'.wav';a.click();};
+        status.textContent='Đã tạo giọng đọc.';
+      }catch(e){status.textContent='Lỗi: '+e.message;}
+    }
+    async function studioLoadScript(src) {
+      if([...document.scripts].some(x=>x.src===src)) return;
+      await new Promise((resolve,reject)=>{const x=document.createElement('script');x.src=src;x.onload=resolve;x.onerror=()=>reject(new Error('Không tải được thư viện '+src));document.head.appendChild(x);});
+    }
+    async function studioCreateFile() {
+      const raw=document.getElementById('studio-file-content').value, name=(document.getElementById('studio-file-name').value.trim()||'tai-lieu-moi').replace(/[^\w\-\u00C0-\u024F]/g,'_'), type=document.getElementById('studio-file-type').value, status=document.getElementById('studio-file-status');
+      if(!raw.trim()){showToast('Hãy nhập nội dung tài liệu.');return;}
+      try {
+        if(type==='pdf'){await studioLoadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const {jsPDF}=window.jspdf;const doc=new jsPDF();const lines=doc.splitTextToSize(raw,180);let y=15;lines.forEach(line=>{if(y>280){doc.addPage();y=15;}doc.text(line,15,y);y+=7;});doc.save(name+'.pdf');}
+        else if(type==='xlsx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.utils.book_new(),rows=raw.split(/\r?\n/).map(line=>line.split('\t'));const ws=XLSX.utils.aoa_to_sheet(rows);XLSX.utils.book_append_sheet(wb,ws,'Sheet1');XLSX.writeFile(wb,name+'.xlsx');}
+        else if(type==='docx'){await studioLoadScript('https://unpkg.com/docx@8.5.0/build/index.umd.js');const {Document,Packer,Paragraph}=docx;const doc=new Document({sections:[{children:raw.split(/\r?\n/).map(line=>new Paragraph(line))}]});const blob=await Packer.toBlob(doc);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+        else if(type==='pptx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');const pptx=new pptxgen();pptx.layout='LAYOUT_WIDE';raw.split(/\n(?=# )/).forEach((chunk,i)=>{const slide=pptx.addSlide();const lines=chunk.split('\n');slide.addText(lines[0].replace(/^#\s*/,''),{x:.6,y:.5,w:12,h:.8,fontSize:26,bold:true});slide.addText(lines.slice(1).join('\n'),{x:.7,y:1.6,w:11.8,h:5,fontSize:16,breakLine:false});});await pptx.writeFile({fileName:name+'.pptx'});}
+        else {let content=raw,mime='text/plain;charset=utf-8',ext=type;if(type==='html')mime='text/html;charset=utf-8';if(type==='json'){JSON.parse(raw);mime='application/json;charset=utf-8';}if(type==='csv')mime='text/csv;charset=utf-8';downloadTextFile(content,name+'.'+ext,mime);}
+        status.textContent='Đã tạo tệp '+name+'.'+type;
+      }catch(e){status.textContent='Lỗi tạo tệp: '+e.message;}
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       applyModeUI();
       renderMessages();
