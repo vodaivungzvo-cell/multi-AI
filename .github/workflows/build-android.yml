@@ -48,8 +48,11 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          command -v sdkmanager
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Build shared Rust WebAssembly core
         run: |
