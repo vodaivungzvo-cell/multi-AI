@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Team Studio — Đơn & Đa Agent</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Marked.js cho Markdown -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- Highlight.js cho tô màu code -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bg: '#09090b',
+            surface: '#111114',
+            panel: '#18181c',
+            border: '#27272a',
+            accent: '#6366f1',
+            accent2: '#8b5cf6',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      background: #09090b; color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Custom Scrollbar gọn gàng */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2e2e36; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+    /* Markdown Typography */
+    .md-body { font-size: 0.92rem; line-height: 1.65; color: #e4e4e7; word-break: break-word; }
+    .md-body p { margin: 0.5rem 0; }
+    .md-body p:first-child { margin-top: 0; }
+    .md-body p:last-child { margin-bottom: 0; }
+    .md-body h1, .md-body h2, .md-body h3, .md-body h4 {
+      color: #fff; font-weight: 700; margin: 0.9rem 0 0.4rem; line-height: 1.3;
+    }
+    .md-body h1 { font-size: 1.25rem; }
+    .md-body h2 { font-size: 1.12rem; }
+    .md-body h3 { font-size: 1rem; }
+    .md-body ul, .md-body ol { margin: 0.45rem 0 0.45rem 1.25rem; }
+    .md-body ul { list-style: disc; }
+    .md-body ol { list-style: decimal; }
+    .md-body li { margin: 0.2rem 0; }
+    .md-body blockquote {
+      border-left: 3px solid #6366f1;
+      padding: 0.35rem 0.75rem;
+      margin: 0.5rem 0;
+      background: rgba(99, 102, 241, 0.08);
+      border-radius: 0 8px 8px 0;
+      color: #d4d4d8;
+    }
+    .md-body table {
+      width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.84rem;
+      display: block; overflow-x: auto;
+    }
+    .md-body th, .md-body td {
+      border: 1px solid #27272a; padding: 0.45rem 0.65rem; text-align: left;
+    }
+    .md-body th { background: #1f1f24; color: #fff; font-weight: 600; }
+    .md-body code:not(pre code) {
+      background: #232329; color: #c4b5fd; padding: 0.12rem 0.35rem;
+      border-radius: 5px; font-family: 'JetBrains Mono', monospace; font-size: 0.83em;
+    }
+    .md-body a { color: #818cf8; text-decoration: underline; }
+
+    /* Code block wrapper */
+    .code-wrap {
+      margin: 0.65rem 0; border-radius: 12px; overflow: hidden;
+      border: 1px solid #27272a; background: #0d1117;
+    }
+    .code-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.4rem 0.75rem; background: #161b22; border-bottom: 1px solid #27272a;
+      font-size: 0.72rem; color: #a1a1aa; font-family: 'JetBrains Mono', monospace;
+    }
+    .code-wrap pre {
+      margin: 0 !important; padding: 0.75rem !important;
+      overflow-x: auto; font-size: 0.8rem; line-height: 1.5; background: transparent !important;
+    }
+    .code-wrap pre code { font-family: 'JetBrains Mono', monospace; background: transparent !important; padding: 0 !important; }
+
+    /* Pulse indicator */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+    .dot-typing span {
+      display: inline-block; width: 6px; height: 6px; border-radius: 99px;
+      background: #818cf8; margin: 0 2px; animation: pulseDot 1.2s infinite ease-in-out;
+    }
+    .dot-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .dot-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+    /* Slide Drawers */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(3px); z-index: 40; opacity: 0; pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer-left {
+      position: fixed; top: 0; bottom: 0; left: 0; width: 84vw; max-width: 310px;
+      background: #111114; border-right: 1px solid #27272a; z-index: 50;
+      transform: translateX(-100%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex; flex-direction: column;
+    }
+    .drawer-left.open { transform: translateX(0); }
+
+    .modal-sheet {
+      position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end;
+      justify-content: center; background: rgba(0, 0, 0, 0.68); backdrop-filter: blur(4px);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .modal-sheet.open { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      width: 100%; max-width: 720px; max-height: 92vh; background: #111114;
+      border: 1px solid #27272a; border-radius: 20px 20px 0 0;
+      display: flex; flex-direction: column; overflow: hidden;
+      transform: translateY(24px); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-sheet.open .modal-card { transform: translateY(0); }
+    @media (min-width: 640px) {
+      .modal-sheet { align-items: center; padding: 16px; }
+      .modal-card { border-radius: 20px; max-height: 88vh; }
+    }
+
+    /* Toast */
+    #toast-container {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 90; display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+      width: calc(100% - 24px); max-width: 380px;
+    }
+    .toast-item {
+      background: #1f1f26; border: 1px solid #3f3f46; color: #f4f4f5;
+      padding: 10px 14px; border-radius: 12px; font-size: 0.82rem; font-weight: 500;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.5); text-align: center;
+      animation: fadeSlide 0.2s ease;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full bg-bg text-zinc-100 select-none sm:select-auto">
+
+  <!-- Toast thông báo (thay thế hoàn toàn alert) -->
+  <div id="toast-container"></div>
+
+  <!-- Backdrop cho Sidebar Lịch sử -->
+  <div id="sidebar-backdrop" class="drawer-backdrop" onclick="toggleSidebar(false)"></div>
+
+  <!-- Sidebar Lịch sử cuộc trò chuyện -->
+  <aside id="sidebar" class="drawer-left">
+    <div class="p-3.5 border-b border-border flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <span class="font-bold text-sm truncate">AI Team Studio</span>
+      </div>
+      <button onclick="toggleSidebar(false)" class="p-2 rounded-xl hover:bg-zinc-800 text-zinc-400" title="Đóng">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-3 flex flex-col gap-2">
+      <button onclick="createNewChat()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] transition text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-indigo-950/40">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        Cuộc trò chuyện mới
+      </button>
+    </div>
+
+    <div class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Lịch sử chat</div>
+    <div id="chat-list" class="flex-1 overflow-y-auto px-2 pb-3 space-y-1"></div>
+
+    <div class="p-3 border-t border-border flex flex-col gap-2">
+      <div class="flex gap-2">
+        <button onclick="exportCurrentChat('md')" class="flex-1 py-2 px-2.5 rounded-xl bg-panel border border-border hover:border-zinc-600 text-xs font-medium text-zinc-300 flex items-center justify-center gap-1.5">
+          <span>Xuất .MD</span>
+        </button>
+        <button onclick="exportCurrentChat('json')" class="flex-1 py-2 px-2.5 rounded-xl bg-panel border border-border hover:border-zinc-600 text-xs font-medium text-zinc-300 flex items-center justify-center gap-1.5">
+          <span>Xuất .JSON</span>
+        </button>
+      </div>
+      <button onclick="toggleSidebar(false); openSettings()" class="w-full py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        Cài đặt API Key & Model
+      </button>
+    </div>
+  </aside>
+
+  <!-- Header trên cùng -->
+  <header class="shrink-0 h-14 px-2.5 sm:px-4 bg-surface/95 backdrop-blur border-b border-border flex items-center justify-between gap-2 z-20">
+    <!-- Trái: Menu -->
+    <button onclick="toggleSidebar(true)" class="p-2 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 text-zinc-300 shrink-0" title="Lịch sử chat">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+    </button>
+
+    <!-- Giữa: Nút chuyển 2 chế độ Đơn / Đa -->
+    <div class="flex items-center p-1 rounded-2xl bg-bg border border-border">
+      <button id="btn-mode-single" onclick="setMode('single')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+        <span>👤</span><span>Đơn</span>
+      </button>
+      <button id="btn-mode-multi" onclick="setMode('multi')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+        <span>👥</span><span>Đa</span>
+        <span id="team-count-badge" class="ml-0.5 px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] font-bold leading-none">10</span>
+      </button>
+    </div>
+
+    <!-- Phải: Nút chọn Đầu lĩnh nhanh + Setup Team (chỉ hiện ở Đa) + Cài đặt -->
+    <div class="flex items-center gap-1 shrink-0">
+      <button id="btn-quick-leader" onclick="openQuickLeaderModal()" class="hidden px-2 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold items-center gap-1" title="Đổi Đầu lĩnh nhanh">
+        <span>👑</span><span class="hidden sm:inline">Đầu lĩnh</span>
+      </button>
+      <button id="btn-team-setup" onclick="openTeamModal()" class="hidden px-2.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-semibold items-center gap-1" title="Setup đội hình AI">
+        <span>Đội hình</span>
+      </button>
+      <button onclick="openSettings()" class="p-2 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 text-zinc-300 relative" title="Cài đặt API Key & Model">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span id="demo-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Thanh trạng thái nhanh dưới header -->
+  <div id="sub-bar" class="shrink-0 px-3 py-1.5 bg-surface/60 border-b border-border/70 flex items-center justify-between gap-2 text-[11px] text-zinc-400 overflow-x-auto">
+    <div id="sub-bar-left" class="flex items-center gap-2 whitespace-nowrap"></div>
+    <div id="sub-bar-right" class="flex items-center gap-2 whitespace-nowrap"></div>
+  </div>
+
+  <!-- Khu vực hiển thị tin nhắn -->
+  <main id="chat-messages" class="flex-1 overflow-y-auto px-3 sm:px-4 py-4 space-y-4 scroll-smooth">
+    <!-- Render bằng JS -->
+  </main>
+
+  <!-- Khu vực đính kèm file/ảnh preview -->
+  <div id="attachment-bar" class="hidden shrink-0 px-3 py-2 bg-surface border-t border-border/80 flex gap-2 overflow-x-auto"></div>
+
+  <!-- Thanh nhập liệu (Input Bar) -->
+  <footer class="shrink-0 p-2.5 sm:p-3 bg-surface border-t border-border z-10">
+    <div class="max-w-4xl mx-auto">
+      <div class="flex items-end gap-2 bg-panel border border-border focus-within:border-indigo-500/70 rounded-2xl p-1.5 transition">
+        <!-- Nút đính kèm file / ảnh -->
+        <label class="p-2.5 rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer shrink-0 transition" title="Đính kèm file code, text hoặc ảnh">
+          <input id="file-input" type="file" multiple class="hidden" accept="image/*,.txt,.md,.js,.ts,.jsx,.tsx,.py,.html,.css,.json,.yaml,.yml,.sh,.csv,.sql,.java,.cpp,.c,.go,.rs" onchange="handleFileSelect(event)" />
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+        </label>
+
+        <!-- Textarea tự co giãn -->
+        <textarea id="prompt-input" rows="1" placeholder="Nhập yêu cầu của bạn..." class="flex-1 bg-transparent text-sm text-zinc-100 placeholder-zinc-500 outline-none resize-none max-h-36 py-2.5 leading-5 select-text" oninput="autoResize(this)" onkeydown="handleInputKeydown(event)"></textarea>
+
+        <!-- Nút Dừng (khi đang chạy) -->
+        <button id="btn-stop" onclick="stopGeneration()" class="hidden p-2.5 rounded-xl bg-red-600/90 hover:bg-red-500 text-white shrink-0 transition" title="Dừng tạo phản hồi">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        </button>
+
+        <!-- Nút Gửi -->
+        <button id="btn-send" onclick="sendMessage()" class="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white shrink-0 transition shadow-md shadow-indigo-950/50" title="Gửi tin nhắn">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL: CÀI ĐẶT (API KEY KHÔNG GIỚI HẠN + MODEL TỰ DO + NÂNG CAO) -->
+  <div id="settings-modal" class="modal-sheet" onclick="if(event.target===this) closeSettings()">
+    <div class="modal-card">
+      <div class="px-4 py-3.5 border-b border-border flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-white">Cài đặt hệ thống</h2>
+          <p class="text-[11px] text-zinc-400">Lưu tự động trong trình duyệt (localStorage)</p>
+        </div>
+        <button onclick="closeSettings()" class="p-2 rounded-xl hover:bg-zinc-800 text-zinc-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Tabs trong Settings -->
+      <div class="px-4 pt-2.5 flex gap-2 border-b border-border shrink-0">
+        <button id="stab-keys" onclick="switchSettingsTab('keys')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-indigo-500 text-indigo-400">API Keys (<span id="key-count-tab">0</span>)</button>
+        <button id="stab-model" onclick="switchSettingsTab('model')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-transparent text-zinc-400">Model & Đơn</button>
+        <button id="stab-adv" onclick="switchSettingsTab('adv')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-transparent text-zinc-400">Nâng cao</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Tab 1: Quản lý API Key không giới hạn -->
+        <div id="spane-keys" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-zinc-400">Tối thiểu <b>5 API Key</b> để chạy Đa ổn định (thêm không giới hạn).</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="saveApiKeysNow()" class="shrink-0 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1">
+                <span>💾 Lưu API Key</span>
+              </button>
+              <button onclick="addApiKeyItem()" class="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1">
+                <span>+ Thêm Key</span>
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportApiKeysJson()" class="px-2.5 py-1.5 rounded-lg bg-panel border border-border hover:border-zinc-600 text-[11px] font-medium text-zinc-300">📤 Sao lưu JSON</button>
+            <label class="px-2.5 py-1.5 rounded-lg bg-panel border border-border hover:border-zinc-600 text-[11px] font-medium text-zinc-300 cursor-pointer">
+              📥 Nhập JSON
+              <input type="file" accept=".json" class="hidden" onchange="importApiKeysJson(event)" />
+            </label>
+          </div>
+          <div id="api-keys-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Tab 2: Model tự do cho chế độ Đơn -->
+        <div id="spane-model" class="hidden space-y-4">
+          <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-3">
+            <label class="block text-xs font-semibold text-zinc-300">Model ID mặc định (Chế độ Đơn) — Nhập tự do</label>
+            <input id="single-model-input" type="text" list="model-suggestions" placeholder="VD: gemini-3.5-flash-lite, claude-sonnet-4, gpt-4o..." class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border focus:border-indigo-500 outline-none text-sm font-mono text-white" oninput="settings.singleModel = this.value.trim(); saveState(); updateSubBar();" />
+            <div class="pt-1">
+              <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Model dự phòng (Fallback khi gặp lỗi 503 / 429)</label>
+              <input id="fallback-model-input" type="text" list="model-suggestions" placeholder="VD: gemini-2.5-flash" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border focus:border-amber-500 outline-none text-sm font-mono text-amber-200" oninput="settings.fallbackModel = this.value.trim(); saveState();" />
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[11px] text-zinc-500 w-full">Gợi ý nhanh (chạm để điền):</span>
+              <button onclick="setQuickSingleModel('gemini-3.5-flash-lite')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-mono text-indigo-300">gemini-3.5-flash-lite</button>
+              <button onclick="setQuickSingleModel('gemini-2.5-flash')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-mono text-indigo-300">gemini-2.5-flash</button>
+              <button onclick="setQuickSingleModel('gemini-2.5-pro')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-mono text-indigo-300">gemini-2.5-pro</button>
+              <button onclick="setQuickSingleModel('claude-sonnet-4')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-mono text-violet-300">claude-sonnet-4</button>
+              <button onclick="setQuickSingleModel('gpt-4o')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-mono text-emerald-300">gpt-4o</button>
+              <button onclick="setQuickSingleModel('deepseek-chat')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-mono text-sky-300">deepseek-chat</button>
+            </div>
+          </div>
+
+          <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-2">
+            <label class="block text-xs font-semibold text-zinc-300">API Key sử dụng cho chế độ Đơn</label>
+            <select id="single-key-select" onchange="settings.singleKeyId = this.value; saveState(); updateSubBar();" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border outline-none text-sm text-white"></select>
+          </div>
+        </div>
+
+        <!-- Tab 3: Tùy chỉnh nâng cao -->
+        <div id="spane-adv" class="hidden space-y-4">
+          <div class="bg-panel border border-border rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-semibold text-white">Chế độ Mô phỏng (Demo Mode)</div>
+              <div class="text-[11px] text-zinc-400">Giả lập phản hồi & phân công đội hình khi chưa có API key thật</div>
+            </div>
+            <input id="toggle-demo" type="checkbox" class="w-5 h-5 accent-indigo-500 rounded cursor-pointer" onchange="settings.demoMode = this.checked; saveState(); updateSubBar();" />
+          </div>
+
+          <div class="bg-panel border border-border rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-semibold text-white">Tự xoay vòng Key khi lỗi 429</div>
+              <div class="text-[11px] text-zinc-400">Tự động chuyển sang API key kế tiếp nếu chạm giới hạn rate limit</div>
+            </div>
+            <input id="toggle-rotate" type="checkbox" class="w-5 h-5 accent-indigo-500 rounded cursor-pointer" onchange="settings.autoRotateOn429 = this.checked; saveState();" />
+          </div>
+
+          <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-sm font-semibold text-white">Giới hạn luồng song song (Concurrency)</label>
+              <span id="concurrency-val" class="text-xs font-mono font-bold text-indigo-400">3</span>
+            </div>
+            <input id="concurrency-slider" type="range" min="1" max="5" step="1" class="w-full accent-indigo-500" oninput="settings.concurrency = Number(this.value); document.getElementById('concurrency-val').textContent = this.value; saveState(); updateSubBar();" />
+            <p class="text-[11px] text-zinc-500">Ở chế độ Đa, giới hạn số thành viên gọi API cùng lúc (1–5) để tránh văng lỗi 429.</p>
+          </div>
+
+          <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-2">
+            <label class="text-sm font-semibold text-white">System Prompt mặc định</label>
+            <textarea id="system-prompt-input" rows="4" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border focus:border-indigo-500 outline-none text-xs text-zinc-200 leading-relaxed" oninput="settings.systemPrompt = this.value; saveState();"></textarea>
+          </div>
+
+          <div class="bg-panel border border-red-900/40 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-red-400">Đặt lại dữ liệu gốc</div>
+              <div class="text-[11px] text-zinc-500">Xóa toàn bộ chat và khôi phục đội hình mặc định</div>
+            </div>
+            <button onclick="resetAllData()" class="px-3 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 text-xs font-semibold">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-border bg-surface flex justify-end shrink-0">
+        <button onclick="closeSettings()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Lưu & Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SETUP ĐỘI HÌNH (CHẾ ĐỘ ĐA AGENT) -->
+  <div id="team-modal" class="modal-sheet" onclick="if(event.target===this) closeTeamModal()">
+    <div class="modal-card">
+      <div class="px-4 py-3.5 border-b border-border flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-white">Setup Đội Hình Multi-Agent</h2>
+          <p class="text-[11px] text-zinc-400">Chọn Đầu lĩnh điều phối & giao việc cho các Thành viên</p>
+        </div>
+        <button onclick="closeTeamModal()" class="p-2 rounded-xl hover:bg-zinc-800 text-zinc-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Đầu lĩnh (Lead / Orchestrator) -->
+        <div class="bg-gradient-to-br from-indigo-950/60 to-panel border border-indigo-500/40 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-[11px] font-bold">👑 ĐẦU LĨNH (LEAD / ORCHESTRATOR)</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Tên Đầu lĩnh</label>
+              <input id="lead-name" type="text" class="w-full px-3 py-2 rounded-xl bg-bg border border-border text-xs text-white outline-none focus:border-indigo-500" oninput="teamConfig.lead.name = this.value; saveState();" />
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400 block mb-1">Model ID (Nhập tự do)</label>
+              <input id="lead-model" type="text" list="model-suggestions" class="w-full px-3 py-2 rounded-xl bg-bg border border-border text-xs font-mono text-white outline-none focus:border-indigo-500" oninput="teamConfig.lead.model = this.value.trim(); saveState(); updateSubBar();" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-[11px] text-zinc-400 block mb-1">API Key cho Đầu lĩnh</label>
+              <select id="lead-key" class="w-full px-3 py-2 rounded-xl bg-bg border border-border text-xs text-white outline-none" onchange="teamConfig.lead.keyId = this.value; saveState();"></select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-[11px] text-zinc-400 block mb-1">Nhiệm vụ điều phối</label>
+              <input id="lead-role" type="text" class="w-full px-3 py-2 rounded-xl bg-bg border border-border text-xs text-zinc-200 outline-none focus:border-indigo-500" oninput="teamConfig.lead.role = this.value; saveState();" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Danh sách thành viên -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-zinc-200">Danh sách thành viên (<span id="workers-count">9</span>)</span>
+            <div class="flex gap-1.5">
+              <button onclick="setDefaultTeam10()" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-zinc-300">Mẫu 10 con</button>
+              <button onclick="addWorker()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-[11px] font-semibold text-white">+ Thêm</button>
+            </div>
+          </div>
+          <div id="workers-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-border bg-surface flex justify-end shrink-0">
+        <button onclick="closeTeamModal()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Xong</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CHỌN ĐẦU LĨNH NHANH 1 CHẠM -->
+  <div id="quick-leader-modal" class="modal-sheet" onclick="if(event.target===this) closeQuickLeaderModal()">
+    <div class="modal-card">
+      <div class="px-4 py-3.5 border-b border-border flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-white">👑 Chọn Đầu lĩnh (Lead)</h2>
+          <p class="text-[11px] text-zinc-400">Chạm 1 lần để đổi tướng điều phối & tổng hợp đội hình</p>
+        </div>
+        <button onclick="closeQuickLeaderModal()" class="p-2 rounded-xl hover:bg-zinc-800 text-zinc-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="quick-leader-list" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Datalist gợi ý Model -->
+  <datalist id="model-suggestions">
+    <option value="gemini-3.5-flash-lite"></option>
+    <option value="gemini-2.5-flash"></option>
+    <option value="gemini-2.5-pro"></option>
+    <option value="gemini-2.0-flash"></option>
+    <option value="claude-sonnet-4"></option>
+    <option value="gpt-4o"></option>
+    <option value="gpt-4o-mini"></option>
+    <option value="deepseek-chat"></option>
+  </datalist>
+
+  <script>
+    /*************************************************************
+     * 1. STATE & CẤU HÌNH MẶC ĐỊNH
+     *************************************************************/
+    const STORAGE_KEY = 'ai_team_studio_v1';
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function buildDefaultWorkers9() {
+      const roles = [
+        { name: 'Worker 1', role: 'Kiến trúc & Phân tích logic' },
+        { name: 'Worker 2', role: 'Code Core / Backend' },
+        { name: 'Worker 3', role: 'Code UI / HTML & CSS' },
+        { name: 'Worker 4', role: 'Code JS / Tương tác' },
+        { name: 'Worker 5', role: 'Xử lý API & Dữ liệu' },
+        { name: 'Worker 6', role: 'Tối ưu hiệu năng' },
+        { name: 'Worker 7', role: 'Bảo mật & Edge-case' },
+        { name: 'Tester', role: 'Kiểm thử & Bắt lỗi' },
+        { name: 'Reviewer', role: 'Review code & Chuẩn hóa' },
+      ];
+      return roles.map(r => ({
+        id: uid('wrk'),
+        name: r.name,
+        role: r.role,
+        model: 'gemini-3.5-flash-lite',
+        keyId: 'auto'
+      }));
+    }
+
+    const DEFAULT_STATE = {
+      mode: 'multi', // 'single' | 'multi'
+      settings: {
+        apiKeys: Array.from({ length: 5 }, (_, i) => ({
+          id: uid('key'),
+          label: `Key Gemini ${i + 1}`,
+          provider: 'gemini',
+          baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+          apiKey: ''
+        })),
+        singleModel: 'gemini-3.5-flash-lite',
+        fallbackModel: 'gemini-2.5-flash',
+        singleKeyId: 'auto',
+        concurrency: 2,
+        autoRotateOn429: true,
+        demoMode: true,
+        systemPrompt: 'Bạn là một trợ lý AI lập trình chuyên nghiệp, trả lời ngắn gọn, rõ ràng, có code chất lượng cao bằng tiếng Việt.'
+      },
+      teamConfig: {
+        lead: {
+          name: 'Đầu lĩnh Lead',
+          role: 'Phân tích yêu cầu, chia việc JSON cho thành viên và tổng hợp kết quả cuối cùng.',
+          model: 'gemini-3.5-flash-lite',
+          keyId: 'auto'
+        },
+        workers: buildDefaultWorkers9()
+      },
+      chats: [],
+      currentChatId: null
+    };
+
+    let state = loadState();
+    let settings = state.settings;
+    let teamConfig = state.teamConfig;
+    let attachments = []; // { name, type, isImage, content, preview }
+    let activeAbortController = null;
+    let isGenerating = false;
+    let rotateCursor = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+          ...parsed,
+          settings: {
+            ...DEFAULT_STATE.settings,
+            ...(parsed.settings || {})
+          },
+          teamConfig: {
+            ...DEFAULT_STATE.teamConfig,
+            ...(parsed.teamConfig || {}),
+            lead: {
+              ...DEFAULT_STATE.teamConfig.lead,
+              ...(parsed.teamConfig?.lead || {})
+            },
+            workers: Array.isArray(parsed.teamConfig?.workers)
+              ? parsed.teamConfig.workers
+              : buildDefaultWorkers9()
+          }
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function ensureMinApiKeys() {
+      if (!Array.isArray(settings.apiKeys)) settings.apiKeys = [];
+      while (settings.apiKeys.length < 5) {
+        settings.apiKeys.push({
+          id: uid('key'),
+          label: `Key Gemini ${settings.apiKeys.length + 1}`,
+          provider: 'gemini',
+          baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+          apiKey: ''
+        });
+      }
+    }
+    ensureMinApiKeys();
+
+    function saveState() {
+      state.settings = settings;
+      state.teamConfig = teamConfig;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Cảnh báo: Bộ nhớ trình duyệt đầy, hãy xóa bớt chat cũ.');
+      }
+      updateTeamBadge();
+    }
+
+    function getCurrentChat() {
+      let chat = state.chats.find(c => c.id === state.currentChatId);
+      if (!chat) {
+        chat = { id: uid('chat'), title: 'Cuộc trò chuyện mới', createdAt: Date.now(), messages: [] };
+        state.chats.unshift(chat);
+        state.currentChatId = chat.id;
+        saveState();
+      }
+      return chat;
+    }
+
+    /*************************************************************
+     * 2. MARKED & HIGHLIGHT.JS RENDERER
+     *************************************************************/
+    const renderer = new marked.Renderer();
+    renderer.code = function(codeObj, infostring) {
+      const text = typeof codeObj === 'object' ? codeObj.text : codeObj;
+      const lang = (typeof codeObj === 'object' ? codeObj.lang : infostring) || 'text';
+      let highlighted = escapeHtml(text);
+      try {
+        if (lang && hljs.getLanguage(lang)) {
+          highlighted = hljs.highlight(text, { language: lang }).value;
+        } else {
+          highlighted = hljs.highlightAuto(text).value;
+        }
+      } catch (e) {}
+      const encoded = encodeURIComponent(text).replace(/\'/g, '%27');
+      const isHtml = lang.toLowerCase() === 'html' || lang.toLowerCase() === 'htm' || /<!doctype html/i.test(text);
+      const extMap = {
+        javascript: 'js', js: 'js', typescript: 'ts', ts: 'ts', python: 'py', py: 'py',
+        html: 'html', htm: 'html', css: 'css', json: 'json', bash: 'sh', sh: 'sh',
+        shell: 'sh', markdown: 'md', md: 'md', sql: 'sql', yaml: 'yml', yml: 'yml',
+        java: 'java', cpp: 'cpp', c: 'c', go: 'go', rust: 'rs', rs: 'rs', jsx: 'jsx', tsx: 'tsx'
+      };
+      const fileExt = extMap[lang.toLowerCase()] || 'txt';
+      return `
+        <div class="code-wrap">
+          <div class="code-header">
+            <span class="font-semibold text-zinc-300">${escapeHtml(lang)}</span>
+            <div class="flex items-center gap-1.5">
+              ${isHtml ? `<button onclick="previewHtmlCode('${encoded}')" class="px-2 py-0.5 rounded bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 text-[11px] font-sans transition">▶ Chạy</button>` : ''}
+              <button onclick="downloadEncodedFile('${encoded}', 'code_${Date.now()}.${fileExt}')" class="px-2 py-0.5 rounded bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 text-[11px] font-sans transition">⬇ Tải file</button>
+              <button onclick="copyEncodedText('${encoded}', this)" class="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-sans transition">Copy</button>
+            </div>
+          </div>
+          <pre><code class="hljs language-${escapeHtml(lang)}">${highlighted}</code></pre>
+        </div>
+      `;
+    };
+    marked.setOptions({ renderer, breaks: true, gfm: true });
+
+    function renderMarkdown(md) {
+      try { return marked.parse(md || ''); }
+      catch (e) { return escapeHtml(md || '').replace(/\n/g, '<br>'); }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function copyText(text, btnEl) {
+      text = String(text ?? '');
+      const done = () => {
+        showToast('Đã sao chép vào clipboard.');
+        if (btnEl) {
+          const old = btnEl.textContent;
+          btnEl.textContent = 'Đã copy ✓';
+          setTimeout(() => { if (btnEl.isConnected) btnEl.textContent = old; }, 1200);
+        }
+      };
+      const openManualCopyModal = content => {
+        let modal = document.getElementById('manual-copy-modal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'manual-copy-modal';
+          modal.className = 'modal-sheet';
+          modal.innerHTML = `
+            <div class="modal-card" style="max-height:78vh;">
+              <div class="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
+                <span class="text-sm font-bold text-white">Sao chép thủ công</span>
+                <button id="manual-copy-close" class="px-3 py-2 rounded-lg bg-zinc-800 text-xs text-zinc-200">Đóng</button>
+              </div>
+              <div class="p-3 space-y-2 overflow-y-auto">
+                <p class="text-xs text-zinc-300">Android có thể chặn clipboard khi mở trang bằng <b>content://</b>. Nội dung bên dưới đã được chọn. Nhấn giữ trong ô rồi chọn <b>Sao chép</b> trên menu của điện thoại.</p>
+                <textarea id="manual-copy-ta" rows="12" readonly class="w-full p-3 rounded-xl bg-bg border border-border text-xs font-mono text-zinc-100 select-text outline-none"></textarea>
+                <button id="manual-copy-select" class="w-full py-2.5 rounded-xl bg-indigo-600 text-sm font-semibold text-white">Chọn toàn bộ nội dung</button>
+              </div>
+            </div>`;
+          document.body.appendChild(modal);
+          modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+          modal.querySelector('#manual-copy-close').addEventListener('click', () => modal.classList.remove('open'));
+          modal.querySelector('#manual-copy-select').addEventListener('click', () => {
+            const field = modal.querySelector('#manual-copy-ta');
+            field.focus(); field.select(); field.setSelectionRange(0, field.value.length);
+          });
+        }
+        const ta = modal.querySelector('#manual-copy-ta');
+        ta.value = content;
+        modal.classList.add('open');
+        requestAnimationFrame(() => {
+          ta.focus(); ta.select();
+          try { ta.setSelectionRange(0, ta.value.length); } catch (_) {}
+        });
+      };
+      const fallbackCopy = () => {
+        let ok = false;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:1px;opacity:.01;font-size:16px;z-index:99999;';
+        document.body.appendChild(ta);
+        try {
+          ta.focus(); ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          ok = !!document.execCommand('copy');
+        } catch (_) { ok = false; }
+        ta.remove();
+        if (ok) done(); else openManualCopyModal(text);
+      };
+      // Thử Clipboard API cả khi trang không được đánh dấu secure; WebView có thể vẫn hỗ trợ.
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          navigator.clipboard.writeText(text).then(done, fallbackCopy);
+          return;
+        } catch (_) {}
+      }
+      fallbackCopy();
+    }
+
+    function copyEncodedText(encoded, btnEl) {
+      try {
+        copyText(decodeURIComponent(encoded), btnEl);
+      } catch (e) {
+        showToast('Lỗi giải mã nội dung copy.');
+      }
+    }
+
+    function downloadTextFile(text, filename = 'output.txt', mime = 'text/plain;charset=utf-8') {
+      try {
+        const blob = new Blob([text], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = String(filename).replace(/[\\/:*?"<>|]/g, '_');
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        // Một số Android WebView cần Blob URL tồn tại lâu hơn sau click.
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 60000);
+        showToast('Đã gửi yêu cầu tải file. Nếu không thấy file, hãy kiểm tra mục Tải xuống của trình duyệt.');
+      } catch (err) {
+        showToast('Trình duyệt không hỗ trợ tải Blob trực tiếp. Hãy thử mở bằng Chrome hoặc sao chép nội dung.');
+      }
+    }
+
+    function downloadEncodedFile(encoded, filename) {
+      try {
+        downloadTextFile(decodeURIComponent(encoded), filename);
+      } catch (e) {
+        showToast('Lỗi giải mã nội dung tải file.');
+      }
+    }
+
+    function downloadMessageById(msgId) {
+      const chat = getCurrentChat();
+      const m = chat.messages.find(x => x.id === msgId);
+      if (!m) return;
+      const safeName = (m.senderName || 'ai').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
+      downloadTextFile(m.content || '', `${safeName}_${Date.now()}.md`);
+    }
+
+    function previewHtmlCode(encoded) {
+      try {
+        const html = decodeURIComponent(encoded);
+        let modal = document.getElementById('html-preview-modal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'html-preview-modal';
+          modal.className = 'modal-sheet';
+          modal.innerHTML = `
+            <div class="modal-card" style="max-width:960px; height:86vh; max-height:90vh;">
+              <div class="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
+                <span class="text-sm font-bold text-white">▶ Xem trước HTML trực tiếp</span>
+                <button id="html-preview-close" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200">Đóng</button>
+              </div>
+              <iframe id="html-preview-frame" class="flex-1 w-full bg-white border-0" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+            </div>
+          `;
+          document.body.appendChild(modal);
+          modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+          document.getElementById('html-preview-close').addEventListener('click', () => modal.classList.remove('open'));
+        }
+        const frame = document.getElementById('html-preview-frame');
+        frame.srcdoc = html;
+        modal.classList.add('open');
+      } catch (e) {
+        showToast('Lỗi mở xem trước HTML.');
+      }
+    }
+
+    function copyMessageById(msgId, btnEl) {
+      const chat = getCurrentChat();
+      const m = chat.messages.find(x => x.id === msgId);
+      if (m) copyText(m.content || '', btnEl);
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-container');
+      if (!box) return;
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2200);
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (!sb || !bd) return;
+      if (open) {
+        renderChatList();
+        sb.classList.add('open');
+        bd.classList.add('open');
+      } else {
+        sb.classList.remove('open');
+        bd.classList.remove('open');
+      }
+    }
+
+    function updateTeamBadge() {
+      const badge = document.getElementById('team-count-badge');
+      if (badge) badge.textContent = (teamConfig.workers?.length || 0) + 1;
+    }
+
+    function setMode(mode) {
+      state.mode = mode === 'single' ? 'single' : 'multi';
+      saveState();
+      applyModeUI();
+      renderMessages();
+    }
+
+    function applyModeUI() {
+      const isMulti = state.mode === 'multi';
+      const btnSingle = document.getElementById('btn-mode-single');
+      const btnMulti = document.getElementById('btn-mode-multi');
+      const btnLeader = document.getElementById('btn-quick-leader');
+      const btnTeam = document.getElementById('btn-team-setup');
+
+      if (btnSingle && btnMulti) {
+        btnSingle.className = `px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${!isMulti ? 'bg-indigo-600 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'}`;
+        btnMulti.className = `px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${isMulti ? 'bg-indigo-600 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'}`;
+      }
+      if (btnLeader) {
+        btnLeader.classList.toggle('hidden', !isMulti);
+        btnLeader.classList.toggle('flex', isMulti);
+      }
+      if (btnTeam) {
+        btnTeam.classList.toggle('hidden', !isMulti);
+        btnTeam.classList.toggle('flex', isMulti);
+      }
+      updateTeamBadge();
+      updateSubBar();
+    }
+
+    function updateSubBar() {
+      const left = document.getElementById('sub-bar-left');
+      const right = document.getElementById('sub-bar-right');
+      const demoDot = document.getElementById('demo-dot');
+      if (demoDot) demoDot.classList.toggle('hidden', !settings.demoMode);
+
+      if (left) {
+        if (state.mode === 'multi') {
+          left.innerHTML = `<span class="text-amber-300 font-semibold">👑 ${escapeHtml(teamConfig.lead.name)}</span><span>•</span><span>${teamConfig.workers.length} thành viên</span><span>•</span><span>Luồng: ${settings.concurrency || 2}</span>`;
+        } else {
+          left.innerHTML = `<span class="text-indigo-300 font-mono font-semibold">${escapeHtml(settings.singleModel || 'Chưa chọn model')}</span>`;
+        }
+      }
+      if (right) {
+        const validKeys = (settings.apiKeys || []).filter(k => k.apiKey && k.apiKey.trim()).length;
+        const keyBadge = validKeys >= 5
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">${validKeys} API Key</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-semibold">${validKeys}/5 API Key</span>`;
+        const demoBadge = settings.demoMode
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Demo</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold">Live</span>`;
+        right.innerHTML = `${demoBadge}${keyBadge}`;
+      }
+    }
+
+    function openSettings() {
+      renderSettingsUI();
+      document.getElementById('settings-modal').classList.add('open');
+    }
+    function closeSettings() {
+      document.getElementById('settings-modal').classList.remove('open');
+      updateSubBar();
+    }
+    function switchSettingsTab(tab) {
+      ['keys', 'model', 'adv'].forEach(t => {
+        document.getElementById(`spane-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`stab-${t}`);
+        if (t === tab) {
+          btn.className = 'pb-2.5 px-2 text-xs font-semibold border-b-2 border-indigo-500 text-indigo-400';
+        } else {
+          btn.className = 'pb-2.5 px-2 text-xs font-semibold border-b-2 border-transparent text-zinc-400';
+        }
+      });
+    }
+
+    function openTeamModal() {
+      renderTeamUI();
+      document.getElementById('team-modal').classList.add('open');
+    }
+    function closeTeamModal() {
+      document.getElementById('team-modal').classList.remove('open');
+      updateSubBar();
+    }
+
+    function openQuickLeaderModal() {
+      const box = document.getElementById('quick-leader-list');
+      const all = [{ id: '__lead__', name: teamConfig.lead.name, role: teamConfig.lead.role, model: teamConfig.lead.model, isCurrent: true }]
+        .concat(teamConfig.workers.map(w => ({ id: w.id, name: w.name, role: w.role, model: w.model, isCurrent: false })));
+      box.innerHTML = all.map(m => `
+        <button onclick="selectQuickLeader('${m.id}')" class="text-left p-3 rounded-2xl border transition ${m.isCurrent ? 'bg-amber-500/15 border-amber-500/50 text-amber-200' : 'bg-panel border-border hover:border-indigo-500/50 text-zinc-200'}">
+          <div class="text-xs font-bold flex items-center gap-1.5">${m.isCurrent ? '👑 ' : ''}${escapeHtml(m.name)}</div>
+          <div class="text-[11px] text-zinc-400 mt-1 line-clamp-2">${escapeHtml(m.role)}</div>
+          <div class="text-[10px] font-mono text-indigo-300 mt-1">${escapeHtml(m.model)}</div>
+        </button>
+      `).join('');
+      document.getElementById('quick-leader-modal').classList.add('open');
+    }
+    function closeQuickLeaderModal() {
+      document.getElementById('quick-leader-modal').classList.remove('open');
+    }
+    function selectQuickLeader(id) {
+      if (id === '__lead__') {
+        closeQuickLeaderModal();
+        return;
+      }
+      const idx = teamConfig.workers.findIndex(w => w.id === id);
+      if (idx === -1) return;
+      const newLead = teamConfig.workers[idx];
+      const oldLead = { ...teamConfig.lead, id: uid('wrk') };
+      teamConfig.lead = { name: newLead.name, role: newLead.role, model: newLead.model, keyId: newLead.keyId || 'auto' };
+      teamConfig.workers.splice(idx, 1, oldLead);
+      saveState();
+      updateSubBar();
+      closeQuickLeaderModal();
+      showToast(`Đã đổi Đầu lĩnh sang: ${teamConfig.lead.name}`);
+    }
+
+    function createNewChat() {
+      const c = { id: uid('chat'), title: 'Cuộc trò chuyện mới', createdAt: Date.now(), messages: [] };
+      state.chats.unshift(c);
+      state.currentChatId = c.id;
+      saveState();
+      toggleSidebar(false);
+      renderMessages();
+    }
+
+    function switchChat(id) {
+      state.currentChatId = id;
+      saveState();
+      toggleSidebar(false);
+      renderMessages();
+    }
+
+    function renameChatPrompt(id) {      const chat = state.chats.find(c => c.id === id);
+      if (!chat) return;
+      const item = prompt('Nhập tên mới cho cuộc trò chuyện:', chat.title);
+      if (item && item.trim()) {
+        chat.title = item.trim();
+        saveState();
+        renderChatList();
+      }
+    }
+
+    function deleteChat(id) {
+      state.chats = state.chats.filter(c => c.id !== id);
+      if (state.currentChatId === id) {
+        state.currentChatId = state.chats[0] ? state.chats[0].id : null;
+      }
+      saveState();
+      renderChatList();
+      renderMessages();
+    }
+
+    function exportCurrentChat(format) {
+      const chat = getCurrentChat();
+      if (!chat.messages.length) {
+        showToast('Chưa có tin nhắn nào để xuất!');
+        return;
+      }
+      let content = '';
+      let mime = 'text/plain';
+      let ext = format;
+      if (format === 'json') {
+        content = JSON.stringify(chat, null, 2);
+        mime = 'application/json';
+      } else {
+        content = `# ${chat.title}\n\n` + chat.messages.map(m => {
+          const who = m.role === 'user' ? '## Người dùng' : `## ${m.senderName || 'AI'}${m.senderRole ? ' (' + m.senderRole + ')' : ''}`;
+          return `${who}\n\n${m.content}\n`;
+        }).join('\n---\n\n');
+        mime = 'text/markdown';
+      }
+      downloadTextFile(content, `chat_${Date.now()}.${ext}`, mime + ';charset=utf-8');
+    }
+
+    /*************************************************************
+     * 5. SETTINGS: API KEY KHÔNG GIỚI HẠN & MODEL TỰ DO
+     *************************************************************/
+    function renderSettingsUI() {
+      document.getElementById('key-count-tab').textContent = settings.apiKeys.length;
+      const list = document.getElementById('api-keys-list');
+
+      if (!settings.apiKeys.length) {
+        list.innerHTML = `<div class="p-4 rounded-2xl border border-dashed border-zinc-700 text-center text-xs text-zinc-400">Chưa có API Key nào. Nhấn <b>+ Thêm API Key</b> để thêm, hoặc bật <b>Demo Mode</b> ở tab Nâng cao để test ngay.</div>`;
+      } else {
+        list.innerHTML = settings.apiKeys.map((k, idx) => `
+          <div class="bg-panel border border-border rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-indigo-300">#${idx + 1}</span>
+              <div class="flex gap-1.5">
+                <button onclick="testApiKey('${k.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-emerald-300">Test</button>
+                <button onclick="deleteApiKey('${k.id}')" class="px-2.5 py-1 rounded-lg bg-red-900/30 hover:bg-red-900/50 text-[11px] font-semibold text-red-300">Xóa</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" value="${escapeHtml(k.label)}" placeholder="Tên gợi nhớ (VD: Key Gemini 1)" class="px-2.5 py-2 rounded-xl bg-bg border border-border text-xs text-white outline-none" oninput="updateApiKey('${k.id}','label',this.value)" />
+              <select class="px-2.5 py-2 rounded-xl bg-bg border border-border text-xs text-white outline-none" onchange="updateApiKey('${k.id}','provider',this.value)">
+                <option value="gemini" ${k.provider === 'gemini' ? 'selected' : ''}>Gemini Native API</option>
+                <option value="openai" ${k.provider === 'openai' ? 'selected' : ''}>OpenAI Compatible</option>
+              </select>
+            </div>
+            <input type="text" value="${escapeHtml(k.baseUrl)}" placeholder="Base URL" class="w-full px-2.5 py-2 rounded-xl bg-bg border border-border text-[11px] font-mono text-zinc-300 outline-none" oninput="updateApiKey('${k.id}','baseUrl',this.value)" />
+            <div class="flex gap-1.5">
+              <input id="key-input-${k.id}" type="password" value="${escapeHtml(k.apiKey)}" placeholder="Dán API key vào đây..." class="flex-1 px-2.5 py-2 rounded-xl bg-bg border border-border text-xs font-mono text-white outline-none" oninput="updateApiKey('${k.id}','apiKey',this.value)" />
+              <button onclick="toggleKeyVis('${k.id}')" class="px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">👁</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('single-model-input').value = settings.singleModel || '';
+      const fbEl = document.getElementById('fallback-model-input');
+      if (fbEl) fbEl.value = settings.fallbackModel || '';
+      populateKeySelect(document.getElementById('single-key-select'), settings.singleKeyId);
+      document.getElementById('toggle-demo').checked = !!settings.demoMode;
+      document.getElementById('toggle-rotate').checked = !!settings.autoRotateOn429;
+      document.getElementById('concurrency-slider').value = settings.concurrency || 3;
+      document.getElementById('concurrency-val').textContent = settings.concurrency || 3;
+      document.getElementById('system-prompt-input').value = settings.systemPrompt || '';
+    }
+
+    function populateKeySelect(selectEl, selectedId) {
+      if (!selectEl) return;
+      const opts = [`<option value="auto" ${selectedId === 'auto' ? 'selected' : ''}>Auto Rotate (Tự xoay vòng key)</option>`]
+        .concat(settings.apiKeys.map(k => `<option value="${k.id}" ${selectedId === k.id ? 'selected' : ''}>${escapeHtml(k.label || 'Key')} (${k.provider})</option>`));
+      selectEl.innerHTML = opts.join('');
+    }
+
+    function addApiKeyItem() {
+      settings.apiKeys.push({
+        id: uid('key'),
+        label: `API Key ${settings.apiKeys.length + 1}`,
+        provider: 'gemini',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        apiKey: ''
+      });
+      saveState();
+      renderSettingsUI();
+    }
+
+    function updateApiKey(id, field, val) {
+      const k = settings.apiKeys.find(x => x.id === id);
+      if (!k) return;
+      k[field] = val;
+      if (field === 'provider') {
+        if (val === 'gemini' && (!k.baseUrl || k.baseUrl.includes('openai'))) {
+          k.baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
+        } else if (val === 'openai' && (!k.baseUrl || k.baseUrl.includes('googleapis'))) {
+          k.baseUrl = 'https://api.openai.com/v1';
+        }
+        renderSettingsUI();
+      }
+      saveState();
+    }
+
+    function deleteApiKey(id) {
+      if (settings.apiKeys.length <= 5) {
+        showToast('Hệ thống yêu cầu giữ tối thiểu 5 ô API Key!');
+        return;
+      }
+      settings.apiKeys = settings.apiKeys.filter(x => x.id !== id);
+      saveState();
+      renderSettingsUI();
+    }
+
+    function saveApiKeysNow() {
+      saveState();
+      updateSubBar();
+      const validCount = settings.apiKeys.filter(k => k.apiKey && k.apiKey.trim()).length;
+      showToast(`✅ Đã lưu ${settings.apiKeys.length} ô (${validCount} key hợp lệ) vào bộ nhớ!`);
+    }
+
+    function exportApiKeysJson() {
+      downloadTextFile(JSON.stringify(settings.apiKeys, null, 2), `api_keys_backup_${Date.now()}.json`, 'application/json;charset=utf-8');
+    }
+
+    function importApiKeysJson(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data)) throw new Error('File không đúng định dạng mảng JSON.');
+          settings.apiKeys = data.map((k, i) => ({
+            id: k.id || uid('key'),
+            label: k.label || `Key ${i + 1}`,
+            provider: k.provider === 'openai' ? 'openai' : 'gemini',
+            baseUrl: k.baseUrl || (k.provider === 'openai' ? 'https://api.openai.com/v1' : 'https://generativelanguage.googleapis.com/v1beta'),
+            apiKey: String(k.apiKey || '')
+          }));
+          ensureMinApiKeys();
+          saveState();
+          renderSettingsUI();
+          updateSubBar();
+          showToast(`Đã nhập thành công ${settings.apiKeys.length} API Key!`);
+        } catch (err) {
+          showToast(`Lỗi nhập JSON: ${err.message}`);
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    function toggleKeyVis(id) {
+      const el = document.getElementById(`key-input-${id}`);
+      if (el) el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function setQuickSingleModel(m) {
+      settings.singleModel = m;
+      document.getElementById('single-model-input').value = m;
+      saveState();
+      updateSubBar();
+    }
+
+    async function testApiKey(id) {
+      const k = settings.apiKeys.find(x => x.id === id);
+      if (!k || !k.apiKey.trim()) {
+        showToast('Hãy dán API key trước khi test.');
+        return;
+      }
+      showToast(`Đang test ${k.label}...`);
+      try {
+        const res = await callRealLLM({
+          keyObj: k,
+          model: settings.singleModel || 'gemini-2.5-flash',
+          messages: [{ role: 'user', content: 'Trả lời đúng 1 chữ: OK' }],
+          systemPrompt: 'Chỉ trả lời OK'
+        });
+        showToast(`Thành công! Phản hồi: ${res.text.slice(0, 40)}`);
+      } catch (err) {
+        showToast(`Lỗi test: ${err.message}`);
+      }
+    }
+
+    function resetAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      settings = state.settings;
+      teamConfig = state.teamConfig;
+      closeSettings();
+      applyModeUI();
+      renderMessages();
+      showToast('Đã đặt lại dữ liệu về mặc định.');
+    }
+
+    /*************************************************************
+     * 6. SETUP ĐỘI HÌNH MULTI-AGENT
+     *************************************************************/
+    function renderTeamUI() {
+      document.getElementById('lead-name').value = teamConfig.lead.name;
+      document.getElementById('lead-model').value = teamConfig.lead.model;
+      document.getElementById('lead-role').value = teamConfig.lead.role;
+      populateKeySelect(document.getElementById('lead-key'), teamConfig.lead.keyId);
+
+      document.getElementById('workers-count').textContent = teamConfig.workers.length;
+      const box = document.getElementById('workers-list');
+      box.innerHTML = teamConfig.workers.map((w, i) => `
+        <div class="bg-panel border border-border rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-zinc-200">#${i + 1} ${escapeHtml(w.name)}</span>
+            <button onclick="removeWorker('${w.id}')" class="px-2 py-0.5 rounded-lg bg-red-900/30 hover:bg-red-900/50 text-[11px] text-red-300">Xóa</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" value="${escapeHtml(w.name)}" placeholder="Tên thành viên" class="px-2.5 py-1.5 rounded-xl bg-bg border border-border text-xs text-white outline-none" oninput="updateWorker('${w.id}','name',this.value)" />
+            <input type="text" list="model-suggestions" value="${escapeHtml(w.model)}" placeholder="Model ID" class="px-2.5 py-1.5 rounded-xl bg-bg border border-border text-xs font-mono text-indigo-300 outline-none" oninput="updateWorker('${w.id}','model',this.value)" />
+            <input type="text" value="${escapeHtml(w.role)}" placeholder="Vai trò chuyên môn" class="px-2.5 py-1.5 rounded-xl bg-bg border border-border text-xs text-zinc-200 outline-none" oninput="updateWorker('${w.id}','role',this.value)" />
+            <select class="px-2.5 py-1.5 rounded-xl bg-bg border border-border text-xs text-zinc-200 outline-none" onchange="updateWorker('${w.id}','keyId',this.value)">
+              <option value="auto" ${w.keyId === 'auto' ? 'selected' : ''}>Auto Rotate Key</option>
+              ${settings.apiKeys.map(k => `<option value="${k.id}" ${w.keyId === k.id ? 'selected' : ''}>${escapeHtml(k.label)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addWorker() {
+      teamConfig.workers.push({
+        id: uid('wrk'),
+        name: `Worker ${teamConfig.workers.length + 1}`,
+        role: 'Lập trình & xử lý tác vụ',
+        model: settings.singleModel || 'gemini-3.5-flash-lite',
+        keyId: 'auto'
+      });
+      saveState();
+      renderTeamUI();
+    }
+
+    function removeWorker(id) {
+      teamConfig.workers = teamConfig.workers.filter(w => w.id !== id);
+      saveState();
+      renderTeamUI();
+    }
+
+    function updateWorker(id, field, val) {
+      const w = teamConfig.workers.find(x => x.id === id);
+      if (!w) return;
+      w[field] = val;
+      saveState();
+    }
+
+    function setDefaultTeam10() {
+      teamConfig.workers = buildDefaultWorkers9();
+      saveState();
+      renderTeamUI();
+      showToast('Đã khôi phục đội hình mẫu 10 con (1 Lead + 9 Workers).');
+    }
+
+    /*************************************************************
+     * 7. ĐÍNH KÈM FILE & ẢNH
+     *************************************************************/
+    function handleFileSelect(ev) {
+      const files = Array.from(ev.target.files || []);
+      files.forEach(file => {
+        const isImage = file.type.startsWith('image/');
+        const reader = new FileReader();
+        reader.onload = e => {
+          attachments.push({
+            id: uid('att'),
+            name: file.name,
+            type: file.type,
+            isImage,
+            content: e.target.result
+          });
+          renderAttachments();
+        };
+        if (isImage) reader.readAsDataURL(file);
+        else reader.readAsText(file);
+      });
+      ev.target.value = '';
+    }
+
+    function renderAttachments() {
+      const bar = document.getElementById('attachment-bar');
+      if (!attachments.length) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      bar.classList.remove('hidden');
+      bar.innerHTML = attachments.map(a => `
+        <div class="relative flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-panel border border-border shrink-0">
+          ${a.isImage ? `<img src="${a.content}" class="w-8 h-8 rounded-lg object-cover" />` : `<span class="text-base">📄</span>`}
+          <span class="text-xs text-zinc-200 max-w-[120px] truncate">${escapeHtml(a.name)}</span>
+          <button onclick="removeAttachment('${a.id}')" class="w-5 h-5 rounded-full bg-zinc-800 hover:bg-red-600 text-[10px] text-white flex items-center justify-center">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeAttachment(id) {
+      attachments = attachments.filter(a => a.id !== id);
+      renderAttachments();
+    }
+
+    function renderChatList() {
+      const box = document.getElementById('chat-list');
+      if (!box) return;
+      box.innerHTML = state.chats.map(c => {
+        const active = c.id === state.currentChatId;
+        return `
+          <div class="group flex items-center gap-1.5 px-2.5 py-2 rounded-xl cursor-pointer transition ${active ? 'bg-indigo-600/20 border border-indigo-500/40 text-white' : 'hover:bg-zinc-800/70 text-zinc-300 border border-transparent'}" onclick="switchChat('${c.id}')">
+            <span class="text-xs truncate flex-1">${escapeHtml(c.title || 'Cuộc trò chuyện')}</span>
+            <button onclick="event.stopPropagation(); renameChatPrompt('${c.id}')" class="p-1 rounded hover:bg-zinc-700 text-zinc-400 text-[11px]" title="Đổi tên">✎</button>
+            <button onclick="event.stopPropagation(); deleteChat('${c.id}')" class="p-1 rounded hover:bg-red-900/50 text-zinc-400 hover:text-red-300 text-[11px]" title="Xóa">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleProcessPanel(msgId) {
+      const el = document.getElementById(`proc-body-${msgId}`);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function renderMessages() {
+      const box = document.getElementById('chat-messages');
+      const chat = getCurrentChat();
+
+      if (!chat.messages.length) {
+        const isMulti = state.mode === 'multi';
+        box.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center px-4 py-10 max-w-md mx-auto">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-2xl shadow-xl shadow-indigo-950/50 mb-4">
+              ${isMulti ? '👥' : '🤖'}
+            </div>
+            <h3 class="text-lg font-bold text-white mb-1.5">
+              ${isMulti ? 'Chế độ Đội hình Multi-Agent' : 'Chế độ Chat Đơn 1-1'}
+            </h3>
+            <p class="text-xs text-zinc-400 leading-relaxed mb-5">
+              ${isMulti
+                ? `Đầu lĩnh <b>${escapeHtml(teamConfig.lead.name)}</b> sẽ tự phân tích yêu cầu, chia việc JSON cho <b>${teamConfig.workers.length} thành viên</b> thực thi và tổng hợp kết quả.`
+                : `Trò chuyện trực tiếp với model <span class="font-mono text-indigo-300">${escapeHtml(settings.singleModel)}</span>.`}
+            </p>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button onclick="fillSamplePrompt('Viết cho tôi 1 trang HTML landing page bán cà phê hiện đại, tối ưu điện thoại.')" class="px-3 py-2 rounded-xl bg-panel border border-border hover:border-indigo-500/50 text-xs text-zinc-300">☕ Landing page cà phê</button>
+              <button onclick="fillSamplePrompt('Thiết kế API Todo bằng Python FastAPI kèm kiểm thử unit test.')" class="px-3 py-2 rounded-xl bg-panel border border-border hover:border-indigo-500/50 text-xs text-zinc-300">🐍 API FastAPI + Test</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = chat.messages.map((m, idx) => {
+        if (m.role === 'user') {
+          return `
+            <div class="flex flex-col items-end gap-1 max-w-4xl mx-auto">
+              <div class="max-w-[88%] sm:max-w-[76%] bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-sm leading-relaxed shadow-md select-text">
+                ${m.attachments && m.attachments.length ? `
+                  <div class="flex flex-wrap gap-1.5 mb-2">
+                    ${m.attachments.map(a => a.isImage
+                      ? `<img src="${a.content}" class="max-h-32 rounded-lg border border-white/20" />`
+                      : `<span class="px-2 py-0.5 rounded bg-white/15 text-[11px]">📄 ${escapeHtml(a.name)}</span>`).join('')}
+                  </div>` : ''}
+                <div class="whitespace-pre-wrap break-words">${escapeHtml(m.content)}</div>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] text-zinc-500 pr-1">
+                <button onclick="editAndResend('${m.id}')" class="hover:text-zinc-200">Sửa</button>
+                <button onclick="copyMessageById('${m.id}', this)" class="hover:text-zinc-200">Copy</button>
+                <button onclick="deleteMessage('${m.id}')" class="hover:text-red-400">Xóa</button>
+              </div>
+            </div>
+          `;
+        }
+
+        // Thẻ tóm gọn quá trình làm việc của đội hình (Accordion)
+        if (m.type === 'process-summary') {
+          const steps = m.steps || [];
+          const doneCount = steps.filter(s => s.status === 'done' || s.status === 'error').length;
+          return `
+            <div class="max-w-4xl mx-auto">
+              <div class="bg-panel border border-border rounded-2xl overflow-hidden">
+                <button onclick="toggleProcessPanel('${m.id}')" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-zinc-800/50 transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-sm">${m.finished ? '✅' : '⚙️'}</span>
+                    <span class="text-xs font-semibold text-zinc-200 truncate">${escapeHtml(m.title || `Quá trình đội hình (${doneCount}/${steps.length})`)}</span>
+                  </div>
+                  <span class="text-[11px] text-zinc-400 shrink-0">Xem chi tiết ▾</span>
+                </button>
+                <div id="proc-body-${m.id}" class="hidden px-3.5 py-2.5 border-t border-border bg-bg/60 space-y-2 max-h-72 overflow-y-auto">
+                  ${steps.map(s => `
+                    <div class="p-2 rounded-xl bg-panel border border-border/70 text-xs">
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="font-bold text-zinc-200">${escapeHtml(s.name)}</span>
+                        <span class="text-[10px] ${s.status === 'done' ? 'text-emerald-400' : s.status === 'error' ? 'text-red-400' : 'text-amber-300'}">${s.status === 'done' ? 'Xong' : s.status === 'error' ? 'Lỗi' : 'Đang làm...'}</span>
+                      </div>
+                      <div class="text-[11px] text-zinc-400 whitespace-pre-wrap">${escapeHtml(s.summary || s.task || '')}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Tin nhắn AI (Đơn hoặc Thành viên hoặc Tổng hợp của Lead)
+        const isLeadFinal = m.badgeType === 'lead';
+        return `
+          <div class="flex flex-col items-start gap-1 max-w-4xl mx-auto">
+            <div class="flex items-center gap-2 pl-1">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isLeadFinal ? 'bg-indigo-600/25 text-indigo-300 border border-indigo-500/40' : 'bg-zinc-800 text-zinc-200 border border-zinc-700'}">
+                ${isLeadFinal ? '👑 ' : '🤖 '}${escapeHtml(m.senderName || 'AI')}
+              </span>
+              ${m.senderRole ? `<span class="text-[11px] text-zinc-500 truncate max-w-[180px]">${escapeHtml(m.senderRole)}</span>` : ''}
+            </div>
+            <div class="w-full sm:max-w-[92%] bg-panel border ${m.isError ? 'border-red-500/40' : isLeadFinal ? 'border-indigo-500/35' : 'border-border'} rounded-2xl rounded-tl-sm px-3.5 py-3 select-text">
+              ${m.loading ? `<div class="dot-typing py-1"><span></span><span></span><span></span></div>` : `<div class="md-body">${renderMarkdown(m.content)}</div>`}
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-zinc-500 pl-1">
+              ${m.model ? `<span class="font-mono text-zinc-400">${escapeHtml(m.model)}</span>` : ''}
+              ${m.durationMs ? `<span>${(m.durationMs / 1000).toFixed(2)}s</span>` : ''}
+              ${m.tokens ? `<span>${m.tokens} tok</span>` : ''}
+              ${!m.loading ? `
+                <button onclick="downloadMessageById('${m.id}')" class="text-emerald-400 hover:text-emerald-300 font-medium">⬇ Tải file</button>
+                <button onclick="copyMessageById('${m.id}', this)" class="hover:text-zinc-200">Copy</button>
+                <button onclick="regenerateFrom('${m.id}')" class="hover:text-zinc-200">Tạo lại</button>
+                <button onclick="deleteMessage('${m.id}')" class="hover:text-red-400">Xóa</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function fillSamplePrompt(text) {
+      const inp = document.getElementById('prompt-input');
+      inp.value = text;
+      autoResize(inp);
+      inp.focus();
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 144) + 'px';
+    }
+
+    function handleInputKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function deleteMessage(msgId) {
+      const chat = getCurrentChat();
+      chat.messages = chat.messages.filter(m => m.id !== msgId);
+      saveState();
+      renderMessages();
+    }
+
+    function editAndResend(msgId) {
+      const chat = getCurrentChat();
+      const m = chat.messages.find(x => x.id === msgId);
+      if (!m) return;
+      const inp = document.getElementById('prompt-input');
+      inp.value = m.content;
+      autoResize(inp);
+      const idx = chat.messages.findIndex(x => x.id === msgId);
+      if (idx >= 0) chat.messages = chat.messages.slice(0, idx);
+      saveState();
+      renderMessages();
+      inp.focus();
+    }
+
+    function regenerateFrom(msgId) {
+      const chat = getCurrentChat();
+      const idx = chat.messages.findIndex(x => x.id === msgId);
+      if (idx <= 0) return;
+      // Tìm tin nhắn user gần nhất trước đó
+      let userIdx = -1;
+      for (let i = idx - 1; i >= 0; i--) {
+        if (chat.messages[i].role === 'user') { userIdx = i; break; }
+      }
+      if (userIdx === -1) return;
+      const userMessage = chat.messages[userIdx];
+      const promptText = userMessage.modelContent || userMessage.content;
+      const imageAttachments = (userMessage.attachments || []).filter(a => a.isImage);
+      chat.messages = chat.messages.slice(0, userIdx + 1);
+      saveState();
+      renderMessages();
+      executeFlow(promptText, imageAttachments);
+    }
+
+    /*************************************************************
+     * 9. GỌI API THẬT (GEMINI NATIVE & OPENAI COMPATIBLE)
+     *************************************************************/
+    function pickKey(keyId) {
+      const valid = (settings.apiKeys || []).filter(k => k && typeof k.apiKey === 'string' && k.apiKey.trim());
+      if (!valid.length) return null;
+      if (keyId && keyId !== 'auto') {
+        const preferred = valid.find(k => k.id === keyId);
+        if (preferred) return preferred;
+      }
+      const picked = valid[rotateCursor % valid.length];
+      rotateCursor = (rotateCursor + 1) % Math.max(valid.length, 1);
+      return picked;
+    }
+
+    function waitBeforeRetry(ms, signal) {
+      return new Promise((resolve, reject) => {
+        if (signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'));
+        const timer = setTimeout(done, ms);
+        function done() { signal?.removeEventListener('abort', abort); resolve(); }
+        function abort() { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(new DOMException('Aborted', 'AbortError')); }
+        signal?.addEventListener('abort', abort, { once: true });
+      });
+    }
+
+    function isTransientApiError(err) {
+      const message = String(err?.message || '');
+      return /HTTP\s*(429|500|502|503|504)\b/i.test(message) || /rate.?limit|high demand|temporarily unavailable|overloaded/i.test(message);
+    }
+
+    async function callLLMWithRetry({ keyId, model, messages, systemPrompt, signal }) {
+      if (settings.demoMode) return await simulateDemoResponse(model, messages, signal);
+      const validKeys = (settings.apiKeys || []).filter(k => k && k.apiKey && k.apiKey.trim());
+      if (!validKeys.length) throw new Error('Chưa có API Key nào. Hãy vào Cài đặt thêm Key hoặc bật Demo Mode.');
+
+      const primaryModel = String(model || '').trim();
+      if (!primaryModel) throw new Error('Chưa cấu hình Model ID.');
+      const modelsToTry = [primaryModel];
+      const fallbackModel = String(settings.fallbackModel || '').trim();
+      if (fallbackModel && fallbackModel !== primaryModel) modelsToTry.push(fallbackModel);
+
+      // Ưu tiên key được gán; sau đó thử lần lượt các key còn lại, không giới hạn cứng ở 4 key.
+      const preferred = keyId && keyId !== 'auto' ? validKeys.find(k => k.id === keyId) : null;
+      const startAt = rotateCursor % validKeys.length;
+      const rotated = validKeys.slice(startAt).concat(validKeys.slice(0, startAt));
+      const keyOrder = preferred
+        ? [preferred, ...rotated.filter(k => k.id !== preferred.id)]
+        : rotated;
+      let lastErr = null;
+
+      for (let modelIndex = 0; modelIndex < modelsToTry.length; modelIndex++) {
+        const targetModel = modelsToTry[modelIndex];
+        const attempts = settings.autoRotateOn429 ? keyOrder : [preferred || keyOrder[0]];
+        for (let keyIndex = 0; keyIndex < attempts.length; keyIndex++) {
+          if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+          const keyObj = attempts[keyIndex];
+          try {
+            const result = await callRealLLM({ keyObj, model: targetModel, messages, systemPrompt, signal });
+            const usedIndex = validKeys.findIndex(k => k.id === keyObj.id);
+            if (usedIndex >= 0) rotateCursor = (usedIndex + 1) % validKeys.length;
+            return result;
+          } catch (err) {
+            lastErr = err;
+            if (err.name === 'AbortError') throw err;
+            // Lỗi cấu hình/auth không nên thử lại bằng model khác; chỉ xoay/fallback với lỗi tạm thời.
+            if (!isTransientApiError(err)) throw err;
+            const hasAnotherAttempt = keyIndex < attempts.length - 1 || modelIndex < modelsToTry.length - 1;
+            if (hasAnotherAttempt) await waitBeforeRetry(Math.min(700 * (keyIndex + 1), 2800), signal);
+          }
+        }
+      }
+      throw lastErr || new Error('Không thể gọi API sau khi đã thử các key và model dự phòng.');
+    }
+
+    async function callRealLLM({ keyObj, model, messages, systemPrompt, signal }) {
+      const start = performance.now();
+      if (!keyObj || !keyObj.apiKey || !keyObj.apiKey.trim()) throw new Error('API Key được chọn không hợp lệ.');
+      const base = String(keyObj.baseUrl || '').trim().replace(/\/+$/, '');
+      if (!base) throw new Error('Base URL đang để trống trong cấu hình API Key.');
+
+      if (keyObj.provider === 'gemini') {
+        const url = `${base}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(keyObj.apiKey.trim())}`;
+        const contents = messages.map(m => {
+          const parts = [{ text: String(m.content || '') }];
+          (m.attachments || []).filter(a => a.isImage && typeof a.content === 'string').forEach(a => {
+            const match = a.content.match(/^data:([^;,]+);base64,([\s\S]+)$/);
+            if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+          });
+          return { role: m.role === 'assistant' ? 'model' : 'user', parts };
+        });
+        const body = { contents };
+        if (systemPrompt) {
+          body.systemInstruction = { parts: [{ text: systemPrompt }] };
+        }
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${(data.error && data.error.message) || res.statusText}`);
+        }
+        const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+        const tokens = data.usageMetadata?.totalTokenCount || Math.ceil(text.length / 4);
+        return { text, tokens, durationMs: Math.round(performance.now() - start), model };
+      } else {
+        // OpenAI Compatible
+        const url = `${base}/chat/completions`;
+        const apiMsgs = [];
+        if (systemPrompt) apiMsgs.push({ role: 'system', content: systemPrompt });
+        messages.forEach(m => {
+          const images = (m.attachments || []).filter(a => a.isImage && typeof a.content === 'string');
+          if (m.role === 'user' && images.length) {
+            const parts = [{ type: 'text', text: String(m.content || '') }];
+            images.forEach(a => parts.push({ type: 'image_url', image_url: { url: a.content } }));
+            apiMsgs.push({ role: m.role, content: parts });
+          } else {
+            apiMsgs.push({ role: m.role, content: m.content });
+          }
+        });
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${keyObj.apiKey.trim()}`
+          },
+          body: JSON.stringify({ model, messages: apiMsgs }),
+          signal
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${(data.error && data.error.message) || res.statusText}`);
+        }
+        const text = data.choices?.[0]?.message?.content || '';
+        const tokens = data.usage?.total_tokens || Math.ceil(text.length / 4);
+        return { text, tokens, durationMs: Math.round(performance.now() - start), model };
+      }
+    }
+
+    async function simulateDemoResponse(model, messages, signal) {
+      const start = performance.now();
+      const delay = 650 + Math.random() * 750;
+      await new Promise((resolve, reject) => {
+        const t = setTimeout(resolve, delay);
+        if (signal) signal.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); });
+      });
+      const last = messages[messages.length - 1]?.content || '';
+
+      // Nếu là bước chia việc của Lead
+      if (last.includes('TRẢ VỀ DUY NHẤT JSON')) {
+        const pick = teamConfig.workers.slice(0, Math.min(teamConfig.workers.length, 4));
+        const jsonTasks = pick.map((w, i) => ({
+          assignee: w.name,
+          task: `Xử lý phần "${w.role}" cho yêu cầu người dùng.`
+        }));
+        return { text: JSON.stringify(jsonTasks, null, 2), tokens: 120, durationMs: Math.round(performance.now() - start), model };
+      }
+
+      const text = `**[Chế độ Demo — ${model}]**\nĐã hoàn thành phần xử lý cho yêu cầu của bạn:\n\n\`\`\`js\n// Mẫu kết quả xử lý nhanh\nexport function runTask() {\n  return { status: "ok", timestamp: Date.now() };\n}\n\`\`\`\n\n> Tắt **Demo Mode** trong Cài đặt và nhập API key thật để nhận phản hồi trực tiếp từ model.`;
+      return { text, tokens: Math.floor(80 + Math.random() * 140), durationMs: Math.round(performance.now() - start), model };
+    }
+
+    /*************************************************************
+     * 10. LUỒNG GỬI TIN NHẮN (ĐƠN & ĐA AGENT VỚI SEMAPHORE)
+     *************************************************************/
+    function setGeneratingUI(flag) {
+      isGenerating = flag;
+      document.getElementById('btn-send').classList.toggle('hidden', flag);
+      document.getElementById('btn-stop').classList.toggle('hidden', !flag);
+    }
+
+    function stopGeneration() {
+      if (activeAbortController) {
+        activeAbortController.abort();
+        activeAbortController = null;
+      }
+      setGeneratingUI(false);
+      showToast('Đã dừng phản hồi.');
+    }
+
+    function sendMessage() {
+      if (isGenerating) return;
+      const inp = document.getElementById('prompt-input');
+      const rawText = inp.value.trim();
+      if (!rawText && !attachments.length) return;
+
+      const chat = getCurrentChat();
+      const attachedCopy = [...attachments];
+      attachments = [];
+      renderAttachments();
+
+      // Ghép nội dung file text/code vào prompt gửi model
+      let textForModel = rawText;
+      const textFiles = attachedCopy.filter(a => !a.isImage);
+      if (textFiles.length) {
+        textForModel += '\n\n' + textFiles.map(f => `--- File: ${f.name} ---\n\`\`\`\n${f.content}\n\`\`\``).join('\n\n');
+      }
+
+      chat.messages.push({
+        id: uid('msg'),
+        role: 'user',
+        content: rawText || '(Đính kèm tệp)',
+        modelContent: textForModel,
+        attachments: attachedCopy
+      });
+      if (chat.messages.length === 1 && rawText) {
+        chat.title = rawText.slice(0, 36) + (rawText.length > 36 ? '...' : '');
+      }
+
+      inp.value = '';
+      autoResize(inp);
+      saveState();
+      renderMessages();
+
+      executeFlow(textForModel, attachedCopy.filter(a => a.isImage));
+    }
+
+    async function executeFlow(promptText, imageAttachments = []) {
+      activeAbortController = new AbortController();
+      setGeneratingUI(true);
+      try {
+        if (state.mode === 'single') {
+          await runSingleFlow(imageAttachments);
+        } else {
+          await runMultiAgentFlow(promptText, imageAttachments);
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          showToast(`Lỗi: ${err.message}`);
+        }
+      } finally {
+        activeAbortController = null;
+        setGeneratingUI(false);
+        saveState();
+        renderMessages();
+      }
+    }
+
+    async function runSingleFlow(imageAttachments = []) {
+      const chat = getCurrentChat();
+      const placeholder = {
+        id: uid('msg'),
+        role: 'assistant',
+        senderName: settings.singleModel || 'AI',
+        model: settings.singleModel,
+        content: '',
+        loading: true
+      };
+      chat.messages.push(placeholder);
+      renderMessages();
+
+      const history = chat.messages
+        .filter(m => (m.role === 'user' || m.role === 'assistant') && !m.loading && m.type !== 'task-board')
+        .slice(-12)
+        .map(m => ({ role: m.role, content: m.modelContent || m.content, attachments: m.role === 'user' ? (m.attachments || []).filter(a => a.isImage) : [] }));
+
+      try {
+        const res = await callLLMWithRetry({
+          keyId: settings.singleKeyId,
+          model: settings.singleModel,
+          messages: history,
+          systemPrompt: settings.systemPrompt,
+          signal: activeAbortController.signal
+        });
+        placeholder.loading = false;
+        placeholder.content = res.text;
+        placeholder.tokens = res.tokens;
+        placeholder.durationMs = res.durationMs;
+        placeholder.model = res.model;
+      } catch (err) {
+        placeholder.loading = false;
+        placeholder.isError = true;
+        placeholder.content = `**Lỗi gọi API:** ${err.message}`;
+      }
+    }
+
+    async function runMultiAgentFlow(userPrompt, imageAttachments = []) {
+      const chat = getCurrentChat();
+      const workers = teamConfig.workers;
+      if (!workers.length) {
+        showToast('Đội hình chưa có thành viên! Chuyển sang chạy Đầu lĩnh.');
+        await runSingleFlow();
+        return;
+      }
+
+      // 1. Tạo thẻ tóm gọn quá trình (mặc định thu gọn)
+      const procMsg = {
+        id: uid('proc'),
+        role: 'assistant',
+        type: 'process-summary',
+        title: `👑 ${teamConfig.lead.name} đang lên kế hoạch...`,
+        finished: false,
+        steps: []
+      };
+      chat.messages.push(procMsg);
+      renderMessages();
+
+      const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('\n');
+      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể. TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
+
+      let tasks = [];
+      try {
+        const planRes = await callLLMWithRetry({
+          keyId: teamConfig.lead.keyId,
+          model: teamConfig.lead.model,
+          messages: [{ role: 'user', content: planPrompt, attachments: imageAttachments }],
+          systemPrompt: teamConfig.lead.role,
+          signal: activeAbortController.signal
+        });
+        const match = planRes.text.match(/\[[\s\S]*\]/);
+        if (match) tasks = JSON.parse(match[0]);
+      } catch (e) {
+        if (e.name === 'AbortError') throw e;
+      }
+
+      if (!Array.isArray(tasks) || !tasks.length) {
+        tasks = workers.slice(0, Math.min(3, workers.length)).map(w => ({
+          assignee: w.name,
+          task: `Thực hiện phần ${w.role} cho yêu cầu trên.`
+        }));
+      }
+
+      procMsg.steps = tasks.map(t => ({ name: t.assignee, task: t.task, status: 'pending', summary: t.task }));
+      procMsg.title = `⚙️ Đang xử lý đội hình (0/${tasks.length})...`;
+      renderMessages();
+
+      // 2. Chạy các thành viên theo Semaphore concurrency (ẩn chi tiết vào trong Accordion)
+      const results = new Array(tasks.length).fill('');
+      const limit = Math.max(1, Math.min(5, Number(settings.concurrency) || 2));
+      let cursor = 0;
+      let doneCount = 0;
+
+      async function runOne(idx) {
+        const t = tasks[idx];
+        const step = procMsg.steps[idx];
+        step.status = 'running';
+        const workerObj = workers.find(w => w.name === t.assignee) || workers[idx % workers.length];
+        renderMessages();
+
+        try {
+          const res = await callLLMWithRetry({
+            keyId: workerObj.keyId,
+            model: workerObj.model,
+            messages: [{ role: 'user', content: `Yêu cầu tổng:\n${userPrompt}\n\nNhiệm vụ của bạn (${workerObj.name} - ${workerObj.role}):\n${t.task}\n\nHãy trả lời ngắn gọn, tập trung đúng phần việc của mình.`, attachments: imageAttachments }],
+            systemPrompt: `Bạn là ${workerObj.name}, chuyên trách: ${workerObj.role}.`,
+            signal: activeAbortController.signal
+          });
+          step.status = 'done';
+          step.summary = res.text;
+          results[idx] = `### ${workerObj.name} (${workerObj.role})\n${res.text}`;
+        } catch (err) {
+          if (err.name === 'AbortError') throw err;
+          step.status = 'error';
+          step.summary = `Lỗi: ${err.message}`;
+        }
+        doneCount++;
+        procMsg.title = `⚙️ Đang xử lý đội hình (${doneCount}/${tasks.length})...`;
+        renderMessages();
+      }
+
+      const runners = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
+        while (cursor < tasks.length) {
+          const idx = cursor++;
+          await runOne(idx);
+        }
+      });
+      await Promise.all(runners);
+
+      // 3. Đầu lĩnh tổng hợp kết quả cuối cùng (chỉ hiện ra khi bắt đầu tổng hợp/xong)
+      procMsg.title = `👑 ${teamConfig.lead.name} đang tổng hợp kết quả cuối...`;
+      renderMessages();
+
+      const finalMsg = {
+        id: uid('msg'),
+        role: 'assistant',
+        badgeType: 'lead',
+        senderName: teamConfig.lead.name,
+        senderRole: 'Kết quả cuối cùng',
+        model: teamConfig.lead.model,
+        content: '',
+        loading: true
+      };
+      chat.messages.push(finalMsg);
+      renderMessages();
+
+      try {
+        const synthRes = await callLLMWithRetry({
+          keyId: teamConfig.lead.keyId,
+          model: teamConfig.lead.model,
+          messages: [{
+            role: 'user',
+            content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\n\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.`, attachments: imageAttachments
+          }],
+          systemPrompt: 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm.',
+          signal: activeAbortController.signal
+        });
+        procMsg.finished = true;
+        procMsg.title = `Hoàn tất đội hình (${tasks.length} thành viên + ${teamConfig.lead.name})`;
+        finalMsg.loading = false;
+        finalMsg.content = synthRes.text;
+        finalMsg.tokens = synthRes.tokens;
+        finalMsg.durationMs = synthRes.durationMs;
+        finalMsg.model = synthRes.model;
+      } catch (err) {
+        procMsg.finished = true;
+        procMsg.title = `Lỗi tổng hợp từ ${teamConfig.lead.name}`;
+        finalMsg.loading = false;
+        finalMsg.isError = true;
+        const workerReport = procMsg.steps.map(step => `### ${step.name} — ${step.status === 'done' ? 'Hoàn thành' : 'Không hoàn thành'}\n${step.summary || step.task || ''}`).join('\n\n');
+        finalMsg.content = `**Đầu lĩnh không thể tổng hợp kết quả:** ${err.message}\n\nCác kết quả thành viên vẫn được giữ lại bên dưới để bạn không mất dữ liệu:\n\n${workerReport || '(Chưa có thành viên nào trả kết quả.)'}`;
+      }
+    }
+
+    /*************************************************************
+     * 11. KHỞI TẠO ỨNG DỤNG
+     *************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      applyModeUI();
+      renderMessages();
+    });
+  </script>
+</body>
+</html>
