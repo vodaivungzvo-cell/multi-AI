@@ -8,7 +8,7 @@
 
   const PROTOCOL_VERSION = 1;
   const DEFAULT_MODEL = 'Qwen2-0.5B-Instruct-q4f16_1-MLC';
-  const MAX_OUTPUT_TOKENS = 512;
+  const MAX_OUTPUT_TOKENS = 256;\n  const MODEL_PREF_KEY = 'multi-ai-local-model-v1';
   let engine = null;
   let state = 'not-loaded';
   let progress = { progress: 0, text: 'Chưa tải mô hình.' };
@@ -36,7 +36,7 @@
     state = 'loading';
     lastError = null;
     try {
-      const model = options && options.model || DEFAULT_MODEL;
+      const model = options && options.model || DEFAULT_MODEL;\n      try { if (global.navigator.storage && global.navigator.storage.persist) await global.navigator.storage.persist(); } catch (_) {}
       const moduleUrl = 'https://esm.sh/@mlc-ai/web-llm';
       const webllm = await import(moduleUrl);
       const create = webllm.CreateMLCEngine || webllm.createMLCEngine;
@@ -84,21 +84,24 @@
     const requested = Number(request.maxTokens || 256);
     const maxTokens = Math.max(32, Math.min(MAX_OUTPUT_TOKENS, Number.isFinite(requested) ? requested : 256));
     try {
-      const result = await engine.chat.completions.create({
+      const stream = await engine.chat.completions.create({
         messages: safeMessages,
-        temperature: Math.max(0, Math.min(1, Number(request.temperature ?? 0.6))),
+        temperature: Math.max(0, Math.min(1, Number(request.temperature ?? 0.35))),
         max_tokens: maxTokens,
-        stream: false
+        stream: true,
+        stream_options: { include_usage: true }
       });
-      return {
-        ok: true,
-        requestId: request.requestId,
-        model: DEFAULT_MODEL,
-        content: result.choices && result.choices[0] && result.choices[0].message
-          ? result.choices[0].message.content || ''
-          : '',
-        usage: result.usage || null
-      };
+      let content = '';
+      let usage = null;
+      for await (const chunk of stream) {
+        const delta = chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+        if (delta && typeof delta.content === 'string') {
+          content += delta.content;
+          if (typeof request.onToken === 'function') request.onToken(delta.content, content);
+        }
+        if (chunk.usage) usage = chunk.usage;
+      }
+      return { ok: true, requestId: request.requestId, model: DEFAULT_MODEL, content, usage };
     } catch (error) {
       return { ok: false, code: 'INFERENCE_FAILED', message: String(error && error.message || error) };
     }
