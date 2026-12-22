@@ -247,6 +247,7 @@
       <button id="btn-team-setup" onclick="openTeamModal()" class="hidden px-2.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-semibold items-center gap-1" title="Setup đội hình AI">
         <span>Đội hình</span>
       </button>
+      <button onclick="openWorkspace()" class="px-2.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-xs font-bold" title="Dự án chung">▦ Workspace</button>
       <button onclick="openStudio()" class="px-2.5 py-2 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/30 border border-fuchsia-500/40 text-fuchsia-200 text-xs font-bold" title="AI Creative Studio">✦ Studio</button>
       <button onclick="openSettings()" class="p-2 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 text-zinc-300 relative" title="Cài đặt API Key & Model">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -488,6 +489,20 @@
     </div>
   </div>
 
+  <!-- SHARED PROJECT WORKSPACE -->
+  <div id="workspace-modal" class="modal-sheet" onclick="if(event.target===this) closeWorkspace()">
+    <div class="modal-card" style="max-width:1100px;height:90vh;max-height:94vh">
+      <div class="px-4 py-3 border-b border-border flex items-center justify-between"><div><h2 class="font-bold">▦ Shared Project Workspace</h2><p class="text-[11px] text-zinc-400">Cây tệp chung · lưu trên thiết bị · làm ngữ cảnh cho toàn đội</p></div><button onclick="closeWorkspace()" class="px-3 py-2 rounded-xl bg-zinc-800 text-xs">Đóng</button></div>
+      <div class="p-3 border-b border-border grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input id="workspace-name" class="rounded-xl bg-bg border border-border p-2.5 text-xs" placeholder="Tên dự án"/>
+        <input id="workspace-stack" class="rounded-xl bg-bg border border-border p-2.5 text-xs" placeholder="Stack (HTML/CSS/JS, React + Node...)"/>
+        <textarea id="workspace-brief" rows="2" class="sm:col-span-2 rounded-xl bg-bg border border-border p-2.5 text-xs" placeholder="Mục tiêu và tiêu chí nghiệm thu..."></textarea>
+        <div class="sm:col-span-2 flex flex-wrap gap-2"><button onclick="saveWorkspaceMeta()" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs">Lưu thông tin</button><button onclick="workspaceNewFile()" class="rounded-lg bg-zinc-800 px-3 py-2 text-xs">+ Tệp mới</button><button onclick="workspaceSaveFile()" class="rounded-lg bg-zinc-800 px-3 py-2 text-xs">Lưu tệp</button><button onclick="workspaceDownloadCurrent()" class="rounded-lg bg-zinc-800 px-3 py-2 text-xs">Tải tệp</button><button onclick="workspaceExport()" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs">Xuất dự án JSON</button></div>
+      </div>
+      <div class="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-[220px_1fr]"><div class="border-b sm:border-b-0 sm:border-r border-border p-2 overflow-y-auto"><div class="text-[10px] uppercase text-zinc-500 px-2 py-1">Cây tệp</div><div id="workspace-file-list" class="space-y-1"></div></div><div class="p-3 flex flex-col min-h-0 gap-2"><input id="workspace-file-path" class="rounded-lg bg-bg border border-border p-2 text-xs font-mono" placeholder="src/main.js"/><textarea id="workspace-file-content" spellcheck="false" class="flex-1 min-h-[220px] rounded-xl bg-[#09090b] border border-border p-3 text-xs leading-5 font-mono resize-none" placeholder="Nội dung tệp..."></textarea><div id="workspace-status" class="text-[11px] text-zinc-500">Chưa có tệp.</div></div></div>
+    </div>
+  </div>
+
   <!-- AI CREATIVE STUDIO -->
   <div id="studio-modal" class="modal-sheet" onclick="if(event.target===this) closeStudio()">
     <div class="modal-card" style="max-width:980px;height:90vh;max-height:94vh">
@@ -621,7 +636,8 @@
         workers: buildDefaultWorkers9()
       },
       chats: [],
-      currentChatId: null
+      currentChatId: null,
+      workspace: { name: 'Dự án mới', stack: '', brief: '', files: [], updatedAt: null }
     };
 
     let state = loadState();
@@ -643,6 +659,11 @@
           settings: {
             ...DEFAULT_STATE.settings,
             ...(parsed.settings || {})
+          },
+          workspace: {
+            ...DEFAULT_STATE.workspace,
+            ...(parsed.workspace || {}),
+            files: Array.isArray(parsed.workspace?.files) ? parsed.workspace.files : []
           },
           teamConfig: {
             ...DEFAULT_STATE.teamConfig,
@@ -678,6 +699,7 @@
     function saveState() {
       state.settings = settings;
       state.teamConfig = teamConfig;
+      if (!state.workspace) state.workspace = JSON.parse(JSON.stringify(DEFAULT_STATE.workspace));
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
@@ -2127,8 +2149,9 @@
       const imagePlanRule = wantsImage
         ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON. Mỗi Worker chỉ tạo đúng một ảnh; Đầu lĩnh sẽ tự tạo thêm một ảnh độc lập khi tổng hợp.`
         : '';
-      const codePlanRule = wantsCode ? '\nDỰ ÁN CHUNG: Giao việc cho TẤT CẢ ' + workers.length + ' thành viên. Đầu lĩnh xác định một stack, kiến trúc, cấu trúc file, quy ước và interface dùng chung. Mỗi người chỉ làm phần tương thích của cùng codebase; không tạo ứng dụng riêng, không đổi stack, không tạo phiên bản cạnh tranh.' : '';
-      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể.${imagePlanRule}${codePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
+      const codePlanRule = wantsCode ? '\nDỰ ÁN CHUNG: Giao việc cho TẤT CẢ ' + workers.length + ' thành viên. Workspace là nguồn sự thật chung; giữ nguyên stack, kiến trúc, quy ước và API hiện có. Lead phân quyền sở hữu theo tệp/module; Tester kiểm thử độc lập, Reviewer tìm lỗi/bảo mật. Không tạo ứng dụng riêng hoặc phiên bản cạnh tranh.' : '';
+      const workspaceContext = wantsCode ? `\n\nWORKSPACE CHUNG:\nTên: ${state.workspace?.name || 'Dự án mới'}\nStack: ${state.workspace?.stack || '(Lead chọn)'}\nMô tả: ${state.workspace?.brief || '(chưa có)'}\nTệp hiện tại:\n${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---\n${String(f.content || '').slice(0,7000)}`).join('\n\n') || '(chưa có tệp)'}` : '';
+      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"${workspaceContext}\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chia việc cụ thể cho ${wantsCode ? 'TẤT CẢ' : 'tối đa'} ${wantsCode ? workers.length : Math.min(workers.length, 6)} thành viên. Mỗi module/tệp có người phụ trách rõ ràng.${imagePlanRule}${codePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Việc cụ thể và phạm vi tệp"}].`;
 
       let tasks = [];
       try {
@@ -2183,8 +2206,8 @@
           const res = await runAgentWithTools({
             keyId: workerObj.keyId,
             model: workerObj.model,
-            messages: [{ role: 'user', content: `Yêu cầu tổng:\n${userPrompt}\n\nNhiệm vụ của bạn (${workerObj.name} - ${workerObj.role}):\n${t.task}\n\nHãy trả lời ngắn gọn, tập trung đúng phần việc của mình.`, attachments: imageAttachments }],
-            systemPrompt: `Bạn là ${workerObj.name}, chuyên trách: ${workerObj.role}.${wantsImage ? ' BẮT BUỘC: Gọi image.create_svg và tạo đúng một ảnh SVG riêng.' : wantsCode ? ' Bạn là thành viên của MỘT nhóm phát triển chung. Tuân thủ stack, kiến trúc và interface chung; chỉ bàn giao phần tương thích, ghi rõ file, patch, phụ thuộc và test; không tạo ứng dụng riêng.' : ''}`,
+            messages: [{ role: 'user', content: `YÊU CẦU GỐC:\n${userPrompt}\n\nWORKSPACE HIỆN TẠI:\nStack: ${state.workspace?.stack || '(theo Lead)'}\nMô tả: ${state.workspace?.brief || '(chưa có)'}\nTệp:\n${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---\n${String(f.content || '').slice(0,7000)}`).join('\n\n') || '(dự án mới)'}\n\nNHIỆM VỤ (${workerObj.name} — ${workerObj.role}):\n${t.task}\n\n${wantsCode ? 'BÀN GIAO BẮT BUỘC: JSON hợp lệ duy nhất dạng {"summary":"...","files":[{"path":"relative/file.ext","content":"FULL file content"}],"tests":["..."],"risks":["..."]}. Chỉ sửa tệp thuộc phạm vi; nội dung tệp phải đầy đủ, không placeholder, không dùng dấu ba chấm. Nếu không có thay đổi, files: []. Không nói đã chạy test nếu chưa chạy.' : 'Tập trung đúng phần việc, báo cáo kết quả rõ ràng.'}`, attachments: imageAttachments }],
+            systemPrompt: `Bạn là ${workerObj.name}, chuyên trách: ${workerObj.role}.${wantsImage ? ' BẮT BUỘC: Gọi image.create_svg và tạo đúng một ảnh SVG riêng.' : wantsCode ? ' Bạn là kỹ sư trong cùng một codebase. Giữ nguyên hợp đồng API, stack và style hiện có. Ưu tiên đúng, an toàn, kiểm thử được; không tạo ứng dụng riêng.' : ''}`,
             forceImage: wantsImage, agentName: workerObj.name, agentRole: workerObj.role, userPrompt,
             signal: activeAbortController.signal
           });
@@ -2233,7 +2256,7 @@
           model: teamConfig.lead.model,
           messages: [{
             role: 'user',
-            content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\n\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.${wantsCode ? '\n\nYÊU CẦU TÍCH HỢP CODE: Đây là MỘT codebase duy nhất. Hợp nhất mọi bàn giao, giải quyết mâu thuẫn và xuất một bản triển khai thống nhất. Không đưa nhiều phiên bản rời rạc. Nếu có nhiều file, đưa cây thư mục và đầy đủ nội dung từng file; kiểm tra import/export, tên hàm, biến, API contract và cách chạy. Không bỏ phần quan trọng; nêu rõ phần chưa chạy thử.' : ''}`, attachments: imageAttachments
+            content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\n\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.${wantsCode ? '\n\nTECH LEAD: Hợp nhất thành một codebase, giải quyết xung đột, giữ nguyên tệp và API hiện có. Kiểm tra import/export, đường dẫn, logic, bảo mật, hiệu năng và cách chạy. Trả về DUY NHẤT JSON hợp lệ dạng {"projectName":"...","stack":"...","summary":"...","files":[{"path":"relative/file.ext","content":"FULL final file content"}],"tests":["..."],"review":["..."],"unverified":["..."]}. Nội dung tệp phải đầy đủ, không placeholder, không dấu ba chấm. Chỉ ghi test đã thực sự chạy là đạt; nếu chưa chạy ghi vào unverified.' : ''}`, attachments: imageAttachments
           }],
           systemPrompt: wantsImage
             ? 'Bạn là Đầu lĩnh và cũng là một thành viên sáng tạo độc lập. Hãy tổng hợp kết quả các Worker, đồng thời TỰ TẠO ĐÚNG MỘT ảnh SVG riêng bằng image.create_svg. Ảnh của bạn phải có ý tưởng/bố cục khác ảnh Worker; tuyệt đối không ghép các ảnh thành một ảnh. Trình bày gọn gàng, rõ ràng.'
@@ -2246,6 +2269,23 @@
         procMsg.title = `Hoàn tất đội hình (${tasks.length} thành viên + ${teamConfig.lead.name})`;
         finalMsg.loading = false;
         finalMsg.content = synthRes.text;
+        if (wantsCode) {
+          const artifact = parseWorkspaceArtifact(synthRes.text);
+          if (artifact?.files?.length) {
+            const merged = new Map((state.workspace.files || []).map(file => [file.path, file]));
+            artifact.files.forEach(file => {
+              if (file && typeof file.path === 'string' && typeof file.content === 'string' && !file.path.startsWith('/') && !file.path.split('/').includes('..')) merged.set(file.path, { path: file.path, content: file.content, updatedAt: Date.now() });
+            });
+            state.workspace.files = Array.from(merged.values()).sort((a,b) => a.path.localeCompare(b.path));
+            if (artifact.projectName) state.workspace.name = artifact.projectName;
+            if (artifact.stack) state.workspace.stack = artifact.stack;
+            if (artifact.summary) state.workspace.brief = artifact.summary;
+            state.workspace.updatedAt = Date.now(); saveState();
+            finalMsg.content = `## ${state.workspace.name}\n\n${artifact.summary || 'Đã tích hợp vào Workspace.'}\n\n**Đã cập nhật ${artifact.files.length} tệp.** Mở ▦ Workspace để xem, chỉnh sửa hoặc xuất dự án.\n\n### Kiểm thử\n${(artifact.tests || []).map(x => '- ' + x).join('\n') || '- Chưa có báo cáo.'}\n\n### Review\n${(artifact.review || []).map(x => '- ' + x).join('\n') || '- Chưa có báo cáo.'}\n\n### Chưa xác minh\n${(artifact.unverified || []).map(x => '- ' + x).join('\n') || '- Chưa có thông tin.'}`;
+          } else {
+            finalMsg.content += '\n\n> Lead chưa trả JSON tệp hợp lệ; nội dung vẫn được giữ trong chat nhưng chưa tự động lưu vào Workspace.';
+          }
+        }
         finalMsg.generatedImages = procMsg.steps.flatMap(step => step.images || []).concat(synthRes.generatedImages || []);
         finalMsg.tokens = synthRes.tokens;
         finalMsg.durationMs = synthRes.durationMs;
@@ -2258,6 +2298,74 @@
         const workerReport = procMsg.steps.map(step => `### ${step.name} — ${step.status === 'done' ? 'Hoàn thành' : 'Không hoàn thành'}\n${step.summary || step.task || ''}`).join('\n\n');
         finalMsg.content = `**Đầu lĩnh không thể tổng hợp kết quả:** ${err.message}\n\nCác kết quả thành viên vẫn được giữ lại bên dưới để bạn không mất dữ liệu:\n\n${workerReport || '(Chưa có thành viên nào trả kết quả.)'}`;
       }
+    }
+
+    /*************************************************************
+     * SHARED PROJECT WORKSPACE
+     *************************************************************/
+
+    let workspaceSelectedPath = '';
+    function openWorkspace() {
+      const w = state.workspace || (state.workspace = JSON.parse(JSON.stringify(DEFAULT_STATE.workspace)));
+      document.getElementById('workspace-name').value = w.name || '';
+      document.getElementById('workspace-stack').value = w.stack || '';
+      document.getElementById('workspace-brief').value = w.brief || '';
+      renderWorkspaceFiles();
+      document.getElementById('workspace-modal').classList.add('open');
+    }
+    function closeWorkspace() { document.getElementById('workspace-modal')?.classList.remove('open'); }
+    function saveWorkspaceMeta() {
+      state.workspace.name = document.getElementById('workspace-name').value.trim() || 'Dự án mới';
+      state.workspace.stack = document.getElementById('workspace-stack').value.trim();
+      state.workspace.brief = document.getElementById('workspace-brief').value.trim();
+      state.workspace.updatedAt = Date.now(); saveState();
+      setWorkspaceStatus('Đã lưu thông tin dự án; đội AI sẽ dùng làm ngữ cảnh chung.');
+    }
+    function setWorkspaceStatus(message) { const el=document.getElementById('workspace-status'); if(el) el.textContent=message; }
+    function renderWorkspaceFiles() {
+      const files=state.workspace?.files||[], list=document.getElementById('workspace-file-list');
+      if(!list) return;
+      list.innerHTML=files.map(file=>'<button class="w-full text-left px-2 py-2 rounded-lg text-[11px] font-mono '+(file.path===workspaceSelectedPath?'bg-indigo-600/25 text-indigo-200':'text-zinc-300 hover:bg-zinc-800')+'" onclick="workspaceSelectFile(\''+encodeURIComponent(file.path)+'\')">'+escapeHtml(file.path)+'</button>').join('')||'<p class="px-2 py-3 text-[11px] text-zinc-500">Chưa có tệp.</p>';
+      const selected=files.find(file=>file.path===workspaceSelectedPath);
+      document.getElementById('workspace-file-path').value=selected?.path||'';
+      document.getElementById('workspace-file-content').value=selected?.content||'';
+      setWorkspaceStatus(files.length+' tệp trong dự án.');
+    }
+    function workspaceSelectFile(encoded) { workspaceSaveFile(false); workspaceSelectedPath=decodeURIComponent(encoded); renderWorkspaceFiles(); }
+    function workspaceNewFile() {
+      workspaceSaveFile(false);
+      const raw=prompt('Đường dẫn tệp mới (ví dụ: src/main.js):','src/main.js');
+      if(!raw) return;
+      const path=raw.trim().replace(/^\/+/, '');
+      if(!path||path.split('/').includes('..')) return showToast('Đường dẫn không hợp lệ.');
+      if((state.workspace.files||[]).some(f=>f.path===path)) return showToast('Tệp đã tồn tại.');
+      state.workspace.files.push({path,content:'',updatedAt:Date.now()}); workspaceSelectedPath=path; saveState(); renderWorkspaceFiles();
+    }
+    function workspaceSaveFile(notify=true) {
+      const path=document.getElementById('workspace-file-path')?.value.trim();
+      if(!path) return;
+      if(path.startsWith('/')||path.split('/').includes('..')) return showToast('Đường dẫn không hợp lệ.');
+      const content=document.getElementById('workspace-file-content').value, files=state.workspace.files||(state.workspace.files=[]);
+      const found=files.find(f=>f.path===path);
+      if(found){found.content=content;found.updatedAt=Date.now();}else files.push({path,content,updatedAt:Date.now()});
+      workspaceSelectedPath=path; state.workspace.updatedAt=Date.now(); saveState();
+      if(notify){renderWorkspaceFiles();setWorkspaceStatus('Đã lưu '+path);}
+    }
+    function workspaceDownloadCurrent() {
+      workspaceSaveFile(false);
+      const path=document.getElementById('workspace-file-path').value.trim(), file=(state.workspace.files||[]).find(f=>f.path===path);
+      if(!file)return showToast('Chưa chọn tệp.');
+      downloadTextFile(file.content,file.path.split('/').pop()||'project.txt');
+    }
+    function workspaceExport() {
+      workspaceSaveFile(false);
+      const payload={schemaVersion:1,exportedAt:new Date().toISOString(),project:state.workspace};
+      downloadTextFile(JSON.stringify(payload,null,2),(state.workspace.name||'project').replace(/[^a-z0-9_-]/gi,'-')+'.project.json','application/json;charset=utf-8');
+    }
+    function parseWorkspaceArtifact(raw) {
+      const source=String(raw||'').trim(), fenced=source.match(/\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60/i);
+      for(const candidate of [source,fenced?.[1]].filter(Boolean)){try{const data=JSON.parse(candidate);if(data&&Array.isArray(data.files))return data;}catch(_){}}
+      return null;
     }
 
     /*************************************************************
