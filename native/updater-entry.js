@@ -7,10 +7,11 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
   const VERSION_KEY = 'multi-ai-ota-applied-version';
 
   const state = root.nativeUpdater = {
-    provider: 'github-releases',
+    provider: 'github-pages',
     state: Capacitor.isNativePlatform() ? 'checking' : 'web',
     availableVersion: null,
     currentVersion: null,
+    downloadUrl: null,
     downloadPercent: 0,
     lastError: null,
     checkForUpdates,
@@ -31,6 +32,8 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
     if (check) check.disabled = state.state === 'checking' || state.state === 'downloading' || state.state === 'installing';
     const pct = document.getElementById('ota-progress');
     if (pct) pct.textContent = Math.round(state.downloadPercent || 0) + '%';
+    const link = document.getElementById('ota-download-link');
+    if (link) { link.href = state.downloadUrl || '#'; link.hidden = !state.downloadUrl; }
   }
 
   async function checkForUpdates() {
@@ -60,21 +63,23 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
         }
         if (!/^ota-[A-Za-z0-9._-]+$/.test(version)) throw new Error('Mã phiên bản OTA không hợp lệ.');
         const asset = { browser_download_url: downloadUrl };
-        if (!/^ota-[A-Za-z0-9._-]+$/.test(version)) throw new Error('Mã phiên bản OTA không hợp lệ.');
         state.currentVersion = localStorage.getItem(VERSION_KEY) || 'Bản tích hợp';
         if (localStorage.getItem(VERSION_KEY) === version) {
           state.state = 'up-to-date';
           state.availableVersion = version;
+          state.downloadUrl = downloadUrl;
           publish('Ứng dụng đã ở phiên bản mới nhất (' + version + ').');
           return { available: false, version };
         }
         pendingAssetUrl = asset.browser_download_url;
+        state.downloadUrl = downloadUrl;
         state.availableVersion = version;
         state.state = 'available';
         publish('Có bản cập nhật ' + version + '. Bạn có thể tải và cài ngay.');
         return { available: true, version };
       } catch (error) {
         state.state = 'error';
+        state.downloadUrl = null;
         state.lastError = String(error && error.message || error);
         publish('Không kiểm tra được cập nhật: ' + state.lastError);
         throw error;
