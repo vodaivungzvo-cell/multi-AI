@@ -1978,7 +1978,50 @@
       saveState();
       renderMessages();
 
-      executeFlow(textForModel, attachedCopy.filter(a => a.isImage));
+      if (window.MultiAI && window.MultiAI.localMode) {
+        executeLocalChat(textForModel);
+      } else {
+        executeFlow(textForModel, attachedCopy.filter(a => a.isImage));
+      }
+    }
+
+    async function executeLocalChat(promptText) {
+      const chat = getCurrentChat();
+      const info = window.MultiAI?.localEngine?.getStatus?.();
+      if (!info || !info.inferenceAvailable) {
+        chat.messages.push({ id: uid('msg'), role: 'assistant', senderName: 'AI Local', content: 'Mô hình Local chưa sẵn sàng. Hãy bật AI Local và chờ mô hình khôi phục hoặc tải lần đầu.' });
+        renderMessages(); saveState(); return;
+      }
+      const assistant = { id: uid('msg'), role: 'assistant', senderName: 'AI Local · ' + (info.model || 'WebGPU'), content: 'Đang suy nghĩ…' };
+      chat.messages.push(assistant);
+      activeAbortController = new AbortController();
+      setGeneratingUI(true);
+      renderMessages();
+      const history = chat.messages.slice(-12).filter(m => m.role === 'user' || m.role === 'assistant').map(m => ({
+        role: m.role,
+        content: String(m.modelContent || m.content || '').slice(0, 6000)
+      }));
+      try {
+        const result = await window.MultiAI.localEngine.request({
+          requestId: Date.now(),
+          messages: history,
+          maxTokens: 160,
+          temperature: 0.35,
+          signal: activeAbortController.signal,
+          onToken: (_token, fullText) => {
+            assistant.content = fullText;
+            renderMessages();
+          }
+        });
+        assistant.content = result.ok ? (result.content || '(Mô hình không trả về nội dung.)') : ('Không thể xử lý: ' + (result.message || result.code));
+      } catch (error) {
+        assistant.content = 'Lỗi AI Local: ' + String(error.message || error);
+      } finally {
+        activeAbortController = null;
+        setGeneratingUI(false);
+        saveState();
+        renderMessages();
+      }
     }
 
     async function executeFlow(promptText, imageAttachments = []) {
