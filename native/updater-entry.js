@@ -3,8 +3,7 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 (function bootNativeUpdater() {
   const root = window.MultiAI || (window.MultiAI = {});
-  const RELEASE_API = 'https://api.github.com/repos/vodaivungzvo-cell/multi-AI/releases/latest';
-  const ASSET_NAME = 'MultiAI-OTA.zip';
+  const RELEASE_API = 'https://vodaivungzvo-cell.github.io/multi-AI/ota/latest.json';
   const VERSION_KEY = 'multi-ai-ota-applied-version';
 
   const state = root.nativeUpdater = {
@@ -46,10 +45,7 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
       state.lastError = null;
       publish('Đang kiểm tra phiên bản mới…');
       try {
-        const response = await fetch(RELEASE_API, {
-          cache: 'no-store',
-          headers: { Accept: 'application/vnd.github+json' }
-        });
+        const response = await fetch(RELEASE_API + '?v=' + Date.now(), { cache: 'no-store' });
         if (response.status === 404) {
           state.state = 'up-to-date';
           publish('Chưa có gói OTA nào được phát hành.');
@@ -57,11 +53,13 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
         }
         if (!response.ok) throw new Error('GitHub trả về HTTP ' + response.status);
         const release = await response.json();
-        const asset = Array.isArray(release.assets) && release.assets.find(item => item.name === ASSET_NAME);
-        if (!asset || !/^https:\/\/github\.com\//i.test(asset.browser_download_url || '')) {
-          throw new Error('Bản phát hành mới không có gói OTA hợp lệ.');
+        const version = String(release.version || '');
+        const downloadUrl = String(release.url || '');
+        if (!/^https:\/\/vodaivungzvo-cell\.github\.io\/multi-AI\/ota\/MultiAI-OTA\.zip(?:\?.*)?$/i.test(downloadUrl)) {
+          throw new Error('Địa chỉ OTA trên GitHub Pages không hợp lệ.');
         }
-        const version = String(release.tag_name || '');
+        if (!/^ota-[A-Za-z0-9._-]+$/.test(version)) throw new Error('Mã phiên bản OTA không hợp lệ.');
+        const asset = { browser_download_url: downloadUrl };
         if (!/^ota-[A-Za-z0-9._-]+$/.test(version)) throw new Error('Mã phiên bản OTA không hợp lệ.');
         state.currentVersion = localStorage.getItem(VERSION_KEY) || 'Bản tích hợp';
         if (localStorage.getItem(VERSION_KEY) === version) {
