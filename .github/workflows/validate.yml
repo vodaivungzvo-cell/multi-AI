@@ -25,6 +25,11 @@ jobs:
       - name: Check WebAssembly target
         working-directory: local-ai
         run: cargo check --workspace --target wasm32-unknown-unknown
+      - name: Build browser WASM bundle
+        run: |
+          cargo build --manifest-path local-ai/Cargo.toml --release --target wasm32-unknown-unknown -p local-ai-core
+          cargo install wasm-bindgen-cli --locked
+          wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core local-ai/target/wasm32-unknown-unknown/release/local_ai_core.wasm
       - name: Check Android target
         working-directory: local-ai
         run: cargo check --workspace --target aarch64-linux-android
@@ -40,5 +45,19 @@ jobs:
           PY
           node --check /tmp/app.js
           node --check local-ai/bridge.js
+          node --check local-ai/webgpu-adapter.js
+          node --check local-ai/local-ui.js
+          node --check service-worker.js
+          python - <<'PY'
+          import json
+          manifest = json.load(open('manifest.webmanifest', encoding='utf-8'))
+          assert manifest['start_url'] == './'
+          assert manifest['scope'] == './'
+          html = open('index.html', encoding='utf-8').read()
+          assert 'rel=\"manifest\"' in html
+          assert 'navigator.serviceWorker.register' in html
+          assert 'id=\"offline-banner\"' in html
+          print('PWA manifest and offline hooks validated')
+          PY
       - name: Check Cloudflare Worker syntax
         run: node --check worker/worker.js
