@@ -17,3 +17,6 @@ pub use protocol::{EngineOperation, EngineRequest, EngineResponse, EngineStatus}
 pub use scheduler::{Priority, ScheduledTask, Scheduler, SchedulerError};
 pub use storage::{ModelArtifact, ModelFormat, StorageError};
 pub use system::{RuntimeCapabilities, TargetPlatform};
+
+#[cfg(target_arch = "wasm32")]
+mod wasm;
