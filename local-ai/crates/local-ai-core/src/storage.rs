@@ -45,7 +45,9 @@ pub fn validate_relative_model_path(raw: &str) -> Result<(), StorageError> {
 pub fn validate_model_id(id: &str) -> Result<(), StorageError> {
     if id.is_empty()
         || id.len() > 96
-        || !id.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
+        || !id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
     {
         return Err(StorageError::InvalidIdentifier);
     }
@@ -58,8 +60,14 @@ mod tests {
 
     #[test]
     fn rejects_path_traversal() {
-        assert_eq!(validate_relative_model_path("../private/model.gguf"), Err(StorageError::ParentTraversal));
-        assert_eq!(validate_relative_model_path("/tmp/model.gguf"), Err(StorageError::AbsolutePath));
+        assert_eq!(
+            validate_relative_model_path("../private/model.gguf"),
+            Err(StorageError::ParentTraversal)
+        );
+        assert_eq!(
+            validate_relative_model_path("/tmp/model.gguf"),
+            Err(StorageError::AbsolutePath)
+        );
     }
 
     #[test]
