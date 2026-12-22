@@ -473,12 +473,12 @@
             <div id="ota-status" class="text-xs text-indigo-200" role="status" aria-live="polite">Đang kiểm tra khả năng cập nhật…</div>
             <div class="h-2 rounded-full bg-zinc-900 overflow-hidden"><div id="ota-progress-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500" style="width:0%"></div></div>
             <div class="flex items-center justify-between text-xs text-zinc-400"><span>Tiến trình tải</span><b id="ota-progress">0%</b></div>
-            <div class="flex flex-wrap gap-2"><a id="ota-download-link" href="https://github.com/vodaivungzvo-cell/multi-AI/releases" target="_blank" rel="noopener" hidden class="px-3 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 text-xs font-semibold">↗ Trang tải APK</a><a id="ota-package-link" href="#" target="_blank" rel="noopener" hidden class="px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-semibold">↓ Tải gói OTA ZIP</a></div>
+            <div class="flex flex-wrap gap-2"><a id="ota-download-link" href="https://github.com/vodaivungzvo-cell/multi-AI/releases" target="_blank" rel="noopener" hidden class="px-3 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-200 text-xs font-semibold">↗ Trang tải APK</a><a id="ota-package-link" href="#" target="_blank" rel="noopener" hidden class="px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-semibold">↓ Tải ZIP (không cài bằng cách chọn tệp)</a></div>
             <div class="flex flex-wrap gap-2">
               <button id="ota-check-button" onclick="window.MultiAI?.nativeUpdater?.checkForUpdates?.()" class="px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 text-xs font-semibold">↻ Kiểm tra cập nhật</button>
               <button id="ota-install-button" disabled onclick="window.MultiAI?.nativeUpdater?.installUpdate?.()" class="px-3 py-2 rounded-xl bg-indigo-600 disabled:opacity-40 text-white text-xs font-semibold">↓ Tải và cài cập nhật</button>
             </div>
-            <p class="text-[10px] text-zinc-500">Bạn có thể tải gói ZIP từ liên kết ở trên. Để cài, dùng nút “Tải và cài cập nhật” để ứng dụng tải trực tiếp từ máy chủ an toàn. Không thả ZIP/APK từ bộ nhớ vào đây: plugin OTA hiện chỉ nhận URL HTTPS, không nhận file cục bộ.</p>
+            <p class="text-[10px] text-zinc-500">Không cần tải ZIP về trước: hãy nhấn “Tải và cài cập nhật”, ứng dụng sẽ tự tải gói từ máy chủ và áp dụng. Nếu bạn đã tải ZIP về máy, phiên bản này chưa hỗ trợ chọn ZIP cục bộ để cài; liên kết ZIP chỉ để lưu trữ/kiểm tra. APK là bản cài đặt Android riêng.</p>
           </div>
         </div>
         <div id="spane-local" class="hidden space-y-4">
