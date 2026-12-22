@@ -2205,8 +2205,11 @@
             role: 'user',
             content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\n\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.`, attachments: imageAttachments
           }],
-          systemPrompt: 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm. Giữ nguyên tất cả ảnh riêng do Worker tạo; không tạo thêm ảnh và không ghép ảnh.',
-          disableTools: true,
+          systemPrompt: wantsImage
+            ? 'Bạn là Đầu lĩnh và cũng là một thành viên sáng tạo độc lập. Hãy tổng hợp kết quả các Worker, đồng thời TỰ TẠO ĐÚNG MỘT ảnh SVG riêng bằng image.create_svg. Ảnh của bạn phải có ý tưởng/bố cục khác ảnh Worker; tuyệt đối không ghép các ảnh thành một ảnh. Trình bày gọn gàng, rõ ràng.'
+            : 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm. Không cần tạo ảnh.',
+          disableTools: !wantsImage,
+          forceImage: wantsImage, agentName: teamConfig.lead.name, agentRole: 'Đầu lĩnh sáng tạo', userPrompt,
           signal: activeAbortController.signal
         });
         procMsg.finished = true;
