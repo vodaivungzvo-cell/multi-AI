@@ -41,7 +41,7 @@
       const webllm = await import(moduleUrl);
       const create = webllm.CreateMLCEngine || webllm.createMLCEngine;
       if (typeof create !== 'function') throw new Error('Không tìm thấy WebLLM engine entry point.');
-      engine = await create(model, {
+      try { global.localStorage.setItem('multi-ai-local-model-v1', model); } catch (_) {}\n      engine = await create(model, {
         initProgressCallback: (next) => {
           progress = {
             progress: Number(next && next.progress || 0),
@@ -50,7 +50,7 @@
           global.dispatchEvent(new CustomEvent('multi-ai:local-engine-progress', { detail: progress }));
         }
       });
-      state = 'ready';
+      try { if (global.navigator.storage && global.navigator.storage.persist) await global.navigator.storage.persist(); } catch (_) {}\n      state = 'ready';
       progress = { progress: 1, text: 'Mô hình đã sẵn sàng.' };
       return getStatus();
     } catch (error) {
@@ -89,7 +89,7 @@
         temperature: Math.max(0, Math.min(1, Number(request.temperature ?? 0.35))),
         max_tokens: maxTokens,
         stream: true,
-        stream_options: { include_usage: true }
+        
       });
       let content = '';
       let usage = null;
