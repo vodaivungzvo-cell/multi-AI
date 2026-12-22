@@ -168,6 +168,7 @@
       from { opacity: 0; transform: translateY(-8px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    :root{color-scheme:dark} body{background:radial-gradient(ellipse at 50% -18%,rgba(79,70,229,.16),transparent 48%)} header,footer,#sub-bar{backdrop-filter:blur(18px)} button,input,select,textarea{transition:border-color .18s,background-color .18s,transform .18s,box-shadow .18s} button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #818cf8;outline-offset:2px} .modal-card{box-shadow:0 24px 90px rgba(0,0,0,.58)} #chat-messages{overscroll-behavior:contain;scrollbar-gutter:stable} .md-body pre{max-width:100%;overflow-x:auto} .md-body img{max-width:100%;height:auto;border-radius:12px} @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
   </style>
 </head>
 <body class="flex flex-col h-[100dvh] w-full bg-bg text-zinc-100 select-none sm:select-auto">
@@ -395,6 +396,7 @@
             <label class="text-sm font-semibold text-white">System Prompt mặc định</label>
             <textarea id="system-prompt-input" rows="4" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border focus:border-indigo-500 outline-none text-xs text-zinc-200 leading-relaxed" oninput="settings.systemPrompt = this.value; saveState();"></textarea>
           </div>
+           <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-3"><div class="text-sm font-semibold text-white">Tham số sinh nội dung</div><div><div class="flex justify-between text-xs"><label for="temperature-input">Temperature</label><span id="temperature-value" class="font-mono text-indigo-300">0.7</span></div><input id="temperature-input" type="range" min="0" max="2" step="0.1" class="w-full accent-indigo-500" oninput="settings.temperature=Number(this.value);document.getElementById('temperature-value').textContent=this.value;saveState();"/><p class="text-[10px] text-zinc-500">Thấp: nhất quán · Cao: sáng tạo.</p></div><div><label for="max-output-input" class="block text-xs text-zinc-300 mb-1">Giới hạn token đầu ra</label><select id="max-output-input" class="w-full px-3 py-2 rounded-xl bg-bg border border-border text-xs text-white" onchange="settings.maxOutputTokens=Number(this.value);saveState();"><option value="2048">2.048 — nhanh</option><option value="4096">4.096 — cân bằng</option><option value="8192">8.192 — dài</option><option value="16384">16.384 — rất dài</option><option value="32768">32.768 — nếu model hỗ trợ</option></select></div></div>
 
           <div class="bg-panel border border-red-900/40 rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div>
@@ -1151,6 +1153,10 @@
       document.getElementById('concurrency-slider').value = settings.concurrency || 3;
       document.getElementById('concurrency-val').textContent = settings.concurrency || 3;
       document.getElementById('system-prompt-input').value = settings.systemPrompt || '';
+      const temp = Number.isFinite(Number(settings.temperature)) ? Number(settings.temperature) : 0.7;
+      document.getElementById('temperature-input').value = temp;
+      document.getElementById('temperature-value').textContent = temp.toFixed(1);
+      document.getElementById('max-output-input').value = String(settings.maxOutputTokens || 8192);
     }
 
     function populateKeySelect(selectEl, selectedId) {
@@ -1692,7 +1698,7 @@
           });
           return { role: m.role === 'assistant' ? 'model' : 'user', parts };
         });
-        const body = { contents };
+        const body = { contents, generationConfig: { temperature: Number.isFinite(Number(settings.temperature)) ? Number(settings.temperature) : 0.7, maxOutputTokens: Number(settings.maxOutputTokens) || 8192 } };
         if (systemPrompt) {
           body.systemInstruction = { parts: [{ text: systemPrompt }] };
         }
@@ -1730,7 +1736,7 @@
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${keyObj.apiKey.trim()}`
           },
-          body: JSON.stringify({ model, messages: apiMsgs }),
+          body: JSON.stringify({ model, messages: apiMsgs, temperature: Number.isFinite(Number(settings.temperature)) ? Number(settings.temperature) : 0.7, max_tokens: Number(settings.maxOutputTokens) || 8192 }),
           signal
         });
         const data = await res.json().catch(() => ({}));
