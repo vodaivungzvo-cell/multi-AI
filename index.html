@@ -15,12 +15,12 @@
   <!-- Font Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- System fonts avoid blocking mobile render on remote font downloads. -->
   <!-- Marked.js cho Markdown -->
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <!-- Highlight.js cho tô màu code -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -301,14 +301,14 @@
   </aside>
 
   <!-- Header trên cùng -->
-  <header class="shrink-0 h-14 px-2.5 sm:px-4 bg-surface/95 backdrop-blur border-b border-border flex items-center justify-between gap-2 z-20">
+  <header class="app-topbar shrink-0 px-2.5 sm:px-4 bg-surface/95 border-b border-border flex items-center gap-2 z-30" aria-label="Thanh điều hướng chính">
     <!-- Trái: Menu -->
     <button onclick="toggleSidebar(true)" class="p-2 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 text-zinc-300 shrink-0" title="Lịch sử chat">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
     </button>
 
     <!-- Giữa: Nút chuyển 2 chế độ Đơn / Đa -->
-    <div class="flex items-center p-1 rounded-2xl bg-bg border border-border">
+    <div class="app-mode-switch flex items-center p-1 rounded-2xl bg-bg border border-border shrink-0">
       <button id="btn-mode-single" onclick="setMode('single')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
         <span>👤</span><span>Đơn</span>
       </button>
@@ -319,7 +319,7 @@
     </div>
 
     <!-- Phải: Nút chọn Đầu lĩnh nhanh + Setup Team (chỉ hiện ở Đa) + Cài đặt -->
-    <div class="flex items-center gap-1 shrink-0">
+    <div class="app-top-actions flex items-center gap-1 shrink-0">
       <button id="btn-quick-leader" onclick="openQuickLeaderModal()" class="hidden px-2 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold items-center gap-1" title="Đổi Đầu lĩnh nhanh">
         <span>👑</span><span class="hidden sm:inline">Đầu lĩnh</span>
       </button>
@@ -353,15 +353,17 @@
   <!-- Thanh nhập liệu (Input Bar) -->
   <footer class="shrink-0 p-2.5 sm:p-3 bg-surface border-t border-border z-10">
     <div class="max-w-4xl mx-auto">
-      <div class="flex items-end gap-2 bg-panel border border-border focus-within:border-indigo-500/70 rounded-2xl p-1.5 transition">
+      <div class="app-composer flex items-center gap-2 bg-panel border border-border focus-within:border-indigo-500/70 rounded-2xl p-1.5 transition">
         <!-- Nút đính kèm file / ảnh -->
         <label class="p-2.5 rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer shrink-0 transition" title="Đính kèm file code, text hoặc ảnh">
           <input id="file-input" type="file" multiple class="hidden" accept="image/*,.txt,.md,.js,.ts,.jsx,.tsx,.py,.html,.css,.json,.yaml,.yml,.sh,.csv,.sql,.java,.cpp,.c,.go,.rs" onchange="handleFileSelect(event)" />
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
         </label>
 
+        <button id="app-keyboard-toggle" type="button" class="app-keyboard-toggle p-2 rounded-xl text-zinc-300 hover:bg-zinc-800 shrink-0" aria-label="Mở bàn phím tích hợp" aria-expanded="false" title="Bàn phím tích hợp">⌨</button>
+
         <!-- Textarea tự co giãn -->
-        <textarea id="prompt-input" rows="1" placeholder="Nhập yêu cầu của bạn..." class="flex-1 bg-transparent text-sm text-zinc-100 placeholder-zinc-500 outline-none resize-none max-h-36 py-2.5 leading-5 select-text" oninput="autoResize(this)" onkeydown="handleInputKeydown(event)"></textarea>
+        <textarea id="prompt-input" rows="1" placeholder="Nhập yêu cầu của bạn..." class="app-prompt-input flex-1 min-w-0 bg-transparent text-sm text-zinc-100 placeholder-zinc-500 outline-none resize-none max-h-36 py-2.5 leading-6 select-text" oninput="autoResize(this)" onkeydown="handleInputKeydown(event)"></textarea>
 
         <!-- Nút Dừng (khi đang chạy) -->
         <button id="btn-stop" onclick="stopGeneration()" class="hidden p-2.5 rounded-xl bg-red-600/90 hover:bg-red-500 text-white shrink-0 transition" title="Dừng tạo phản hồi">
@@ -1572,7 +1574,7 @@
             </h3>
             <p class="text-xs text-zinc-400 leading-relaxed mb-5">
               ${isMulti
-                ? `Đầu lĩnh <b>${escapeHtml(teamConfig.lead.name)}</b> sẽ tự phân tích yêu cầu, chia việc JSON cho <b>${teamConfig.workers.length} thành viên</b> thực thi và tổng hợp kết quả.`
+                ? `Đầu lĩnh <b>${escapeHtml(String(teamConfig.lead.name || 'Lead').replace(/^Đầu lĩnh\s+/i, ''))}</b> sẽ tự phân tích yêu cầu, chia việc JSON cho <b>${teamConfig.workers.length} thành viên</b> thực thi và tổng hợp kết quả.`
                 : `Trò chuyện trực tiếp với model <span class="font-mono text-indigo-300">${escapeHtml(settings.singleModel)}</span>.`}
             </p>
             <div class="flex flex-wrap justify-center gap-2">
@@ -2775,5 +2777,6 @@
   </script>
   <script src="./local-ai/bridge.js"></script>
   <script src="./local-ai/local-ui.js"></script>
+  <script src="./keyboard-ui.js"></script>
 </body>
 </html>
