@@ -554,6 +554,10 @@
     <option value="gpt-4o"></option>
     <option value="gpt-4o-mini"></option>
     <option value="deepseek-chat"></option>
+    <option value="llama-3.3-70b-versatile"></option>
+    <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast"></option>
+    <option value="meta/llama-3.3-70b-instruct"></option>
+    <option value="openai/gpt-4o-mini"></option>
   </datalist>
 
   <script>
@@ -1129,7 +1133,7 @@
               </select>
             </div>
             <input type="text" value="${escapeHtml(k.baseUrl)}" placeholder="Base URL / endpoint" class="w-full px-2.5 py-2 rounded-xl bg-bg border border-border text-[11px] font-mono text-zinc-300 outline-none" oninput="updateApiKey('${k.id}','baseUrl',this.value)" />
-            <div class="text-[10px] text-zinc-500">Cloudflare Workers AI cần thay ACCOUNT_ID trong Base URL bằng Account ID của bạn.</div>
+            <div class="text-[10px] text-zinc-500">Groq: api.groq.com/openai/v1 · Cloudflare: thay ACCOUNT_ID bằng mã tài khoản · NVIDIA NIM: endpoint NIM của bạn · Eden AI: api.edenai.run/v3. Các dịch vụ này dùng định dạng chat OpenAI-compatible; model ID phải đúng với nhà cung cấp.</div>
             <div class="flex gap-1.5">
               <input id="key-input-${k.id}" type="password" value="${escapeHtml(k.apiKey)}" placeholder="Dán API key vào đây..." class="flex-1 px-2.5 py-2 rounded-xl bg-bg border border-border text-xs font-mono text-white outline-none" oninput="updateApiKey('${k.id}','apiKey',this.value)" />
               <button onclick="toggleKeyVis('${k.id}')" class="px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">👁</button>
@@ -1263,9 +1267,17 @@
       }
       showToast(`Đang test ${k.label}...`);
       try {
+        const testModels = {
+          gemini: settings.singleModel || 'gemini-2.5-flash',
+          openai: 'gpt-4o-mini',
+          groq: 'llama-3.3-70b-versatile',
+          'cloudflare-workers-ai': '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+          'nvidia-nim': 'meta/llama-3.3-70b-instruct',
+          edenai: 'openai/gpt-4o-mini'
+        };
         const res = await callRealLLM({
           keyObj: k,
-          model: settings.singleModel || 'gemini-2.5-flash',
+          model: testModels[k.provider] || settings.singleModel || 'gpt-4o-mini',
           messages: [{ role: 'user', content: 'Trả lời đúng 1 chữ: OK' }],
           systemPrompt: 'Chỉ trả lời OK'
         });
