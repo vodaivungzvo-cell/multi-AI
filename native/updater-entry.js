@@ -53,7 +53,7 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
         try {
           const current = await CapacitorUpdater.current();
           const candidate = String(current?.bundle?.version || '');
-          nativeVersion = /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(candidate) ? candidate : '';
+          nativeVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(candidate) ? candidate : '';
         } catch (_) {}
         const appliedVersion = localStorage.getItem(VERSION_KEY) || '';
         state.currentVersion = nativeVersion || appliedVersion || 'Bản tích hợp';
