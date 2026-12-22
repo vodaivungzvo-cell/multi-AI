@@ -1,10 +1,11 @@
 /* Offline-first shell. Cloud API requests are deliberately never cached. */
-const VERSION = "multi-ai-shell-v9";
+const VERSION = "multi-ai-shell-v10";
 const SHELL_CACHE = VERSION;
-const RUNTIME_CACHE = "multi-ai-runtime-v9";
+const RUNTIME_CACHE = "multi-ai-runtime-v10";
 const SHELL_FILES = [
   "./",
   "./index.html",
+  "./keyboard-ui.js",
   "./updater.js",
   "./manifest.webmanifest",
   "./offline.html",
