@@ -5,7 +5,7 @@
   "bundledWebRuntime": false,
   "plugins": {
     "CapacitorUpdater": {
-      "autoUpdate": true,
+      "autoUpdate": false,
       "resetWhenUpdate": true,
       "appReadyTimeout": 10000,
       "updateUrl": "https://api.capgo.app/updates",
