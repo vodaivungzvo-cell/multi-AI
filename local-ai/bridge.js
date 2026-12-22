@@ -14,14 +14,6 @@
     if (wasmModule) {
       try { return JSON.parse(wasmModule.local_ai_status_json()); } catch (_) {}
     }
-    if (!adapter) {
-      return {
-        protocolVersion: VERSION,
-        state: 'foundation-only',
-        inferenceAvailable: false,
-        message: 'Rust core scaffold is installed; inference backend is not integrated yet.'
-      };
-    }
     return {
       protocolVersion: VERSION,
       state: 'foundation-only',
