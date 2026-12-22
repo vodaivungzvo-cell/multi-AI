@@ -2082,7 +2082,7 @@
       const wantsImage = isImageCreationRequest(userPrompt);
       const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('\n');
       const imagePlanRule = wantsImage
-        ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON.`
+        ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON. Đầu lĩnh sẽ tự tạo thêm một ảnh độc lập khi tổng hợp, vì vậy mỗi Worker chỉ tạo một ảnh.`
         : '';
       const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể.${imagePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
 
@@ -2190,8 +2190,10 @@
             role: 'user',
             content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\n\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.`, attachments: imageAttachments
           }],
-          systemPrompt: 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm. Không tạo thêm ảnh; hãy giữ nguyên các ảnh độc lập do Worker tạo.',
-          disableTools: true,
+          systemPrompt: wantsImage
+            ? 'Bạn là Đầu lĩnh và cũng là một thành viên sáng tạo độc lập. Hãy tổng hợp kết quả các Worker, đồng thời TỰ TẠO ĐÚNG MỘT ảnh SVG riêng bằng image.create_svg. Ảnh của bạn phải có ý tưởng/bố cục khác ảnh Worker; tuyệt đối không ghép các ảnh thành một ảnh. Trình bày gọn gàng, rõ ràng.'
+            : 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm. Không cần tạo ảnh.',
+          disableTools: !wantsImage,
           signal: activeAbortController.signal
         });
         procMsg.finished = true;
