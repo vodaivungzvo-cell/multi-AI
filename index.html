@@ -1259,6 +1259,10 @@
       updateSubBar();
     }
 
+    function defaultModelForProvider(provider) {
+      return ({ gemini: 'gemini-2.5-flash', openai: 'gpt-4o-mini', groq: 'llama-3.3-70b-versatile', 'cloudflare-workers-ai': '@cf/meta/llama-3.3-70b-instruct-fp8-fast', 'nvidia-nim': 'meta/llama-3.1-8b-instruct', edenai: 'openai/gpt-4o-mini' })[provider] || 'gpt-4o-mini';
+    }
+
     async function testApiKey(id) {
       const k = settings.apiKeys.find(x => x.id === id);
       if (!k || !k.apiKey.trim()) {
@@ -1535,6 +1539,7 @@
         `;
       }).join('');
 
+      box.querySelectorAll('[data-contact-sheet="1"]').forEach(btn => { btn.onclick = () => { const gallery = btn.parentElement.parentElement; const imgs = Array.from(gallery.querySelectorAll('img[alt]')).map((el, i) => ({ title: el.alt || ('AI ' + (i+1)), dataUrl: el.src })); downloadAgentContactSheet(imgs); }; });
       box.scrollTop = box.scrollHeight;
     }
 
@@ -1732,7 +1737,8 @@
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}: ${(data.error && data.error.message) || res.statusText}`);
         }
-        const text = data.choices?.[0]?.message?.content || '';
+        const rawContent = data.choices?.[0]?.message?.content || '';
+        const text = Array.isArray(rawContent) ? rawContent.map(p => p.text || '').join('') : String(rawContent);
         const tokens = data.usage?.total_tokens || Math.ceil(text.length / 4);
         return { text, tokens, durationMs: Math.round(performance.now() - start), model };
       }
@@ -2111,7 +2117,7 @@
       if (!Array.isArray(tasks) || !tasks.length) {
         tasks = workers.slice(0, wantsImage ? workers.length : Math.min(3, workers.length)).map(w => ({
           assignee: w.name,
-          task: `Thực hiện phần \${w.role} cho yêu cầu trên.`
+          task: `Thực hiện phần ${w.role} cho yêu cầu trên.`
         }));
       }
       if (wantsImage) {
@@ -2119,8 +2125,8 @@
           const planned = tasks.find(t => t && t.assignee === w.name);
           return {
             assignee: w.name,
-            task: (planned && planned.task ? planned.task : `Thực hiện phần \${w.role} cho yêu cầu trên.`) +
-              `\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng MỘT ảnh SVG độc lập, có ý tưởng và cách thể hiện riêng. Không ghép ảnh với thành viên khác. Vai trò: \${w.name} — \${w.role}.`
+            task: (planned && planned.task ? planned.task : `Thực hiện phần ${w.role} cho yêu cầu trên.`) +
+              `\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng MỘT ảnh SVG độc lập, có ý tưởng và cách thể hiện riêng. Không ghép ảnh với thành viên khác. Vai trò: ${w.name} — ${w.role}.`
           };
         });
       }
@@ -2148,6 +2154,7 @@
             model: workerObj.model,
             messages: [{ role: 'user', content: `Yêu cầu tổng:\n${userPrompt}\n\nNhiệm vụ của bạn (${workerObj.name} - ${workerObj.role}):\n${t.task}\n\nHãy trả lời ngắn gọn, tập trung đúng phần việc của mình.`, attachments: imageAttachments }],
             systemPrompt: `Bạn là ${workerObj.name}, chuyên trách: ${workerObj.role}.${wantsImage ? ' BẮT BUỘC: Trong lượt này bạn phải gọi image.create_svg và tạo đúng một ảnh SVG riêng. Chọn concept khác các thành viên khác dựa trên vai trò/nhiệm vụ; không chỉ mô tả bằng chữ và không ghép nhiều ảnh thành một.' : ''}`,
+            forceImage: wantsImage, agentName: workerObj.name, agentRole: workerObj.role, userPrompt,
             signal: activeAbortController.signal
           });
           step.status = 'done';
