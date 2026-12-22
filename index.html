@@ -2182,7 +2182,7 @@
             keyId: workerObj.keyId,
             model: workerObj.model,
             messages: [{ role: 'user', content: `Yêu cầu tổng:\n${userPrompt}\n\nNhiệm vụ của bạn (${workerObj.name} - ${workerObj.role}):\n${t.task}\n\nHãy trả lời ngắn gọn, tập trung đúng phần việc của mình.`, attachments: imageAttachments }],
-            systemPrompt: `Bạn là ${workerObj.name}, chuyên trách: ${workerObj.role}.${wantsImage ? ' BẮT BUỘC: Trong lượt này bạn phải gọi image.create_svg và tạo đúng một ảnh SVG riêng. Chọn concept khác các thành viên khác dựa trên vai trò/nhiệm vụ; không chỉ mô tả bằng chữ và không ghép nhiều ảnh thành một.' : ''}`,
+            systemPrompt: `Bạn là ${workerObj.name}, chuyên trách: ${workerObj.role}.${wantsImage ? ' BẮT BUỘC: Gọi image.create_svg và tạo đúng một ảnh SVG riêng.' : wantsCode ? ' Bạn là thành viên của MỘT nhóm phát triển chung. Tuân thủ stack, kiến trúc và interface chung; chỉ bàn giao phần tương thích, ghi rõ file, patch, phụ thuộc và test; không tạo ứng dụng riêng.' : ''}`,
             forceImage: wantsImage, agentName: workerObj.name, agentRole: workerObj.role, userPrompt,
             signal: activeAbortController.signal
           });
@@ -2231,7 +2231,7 @@
           model: teamConfig.lead.model,
           messages: [{
             role: 'user',
-            content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\n\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.`, attachments: imageAttachments
+            content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\\n\\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.${wantsCode ? '\\n\\nYÊU CẦU TÍCH HỢP CODE: Đây là MỘT codebase duy nhất. Hợp nhất mọi bàn giao, giải quyết mâu thuẫn và xuất một bản triển khai thống nhất. Không đưa nhiều phiên bản rời rạc. Nếu có nhiều file, đưa cây thư mục và đầy đủ nội dung từng file; kiểm tra import/export, tên hàm, biến, API contract và cách chạy. Không bỏ phần quan trọng; nêu rõ phần chưa chạy thử.' : ''}`, attachments: imageAttachments
           }],
           systemPrompt: wantsImage
             ? 'Bạn là Đầu lĩnh và cũng là một thành viên sáng tạo độc lập. Hãy tổng hợp kết quả các Worker, đồng thời TỰ TẠO ĐÚNG MỘT ảnh SVG riêng bằng image.create_svg. Ảnh của bạn phải có ý tưởng/bố cục khác ảnh Worker; tuyệt đối không ghép các ảnh thành một ảnh. Trình bày gọn gàng, rõ ràng.'
