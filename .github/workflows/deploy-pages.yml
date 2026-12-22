@@ -42,6 +42,17 @@ jobs:
           wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core local-ai/target/wasm32-unknown-unknown/release/local_ai_core.wasm
       - name: Prepare web app and OTA bootstrap
         run: npm run prepare:web
+      - name: Publish direct-download OTA bundle
+        env:
+          OTA_VERSION: ota-${{ github.run_number }}
+        run: |
+          mkdir -p /tmp/multiai-ota
+          (cd www && zip -qr /tmp/multiai-ota/MultiAI-OTA.zip .)
+          mkdir -p www/ota
+          cp /tmp/multiai-ota/MultiAI-OTA.zip www/ota/MultiAI-OTA.zip
+          cat > www/ota/latest.json <<EOF
+          {"version":"${OTA_VERSION}","url":"https://vodaivungzvo-cell.github.io/multi-AI/ota/MultiAI-OTA.zip"}
+          EOF
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
