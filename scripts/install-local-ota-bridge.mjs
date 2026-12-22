@@ -54,128 +54,171 @@ if (!mainText.includes('LocalOtaBridgePlugin')) {
 
 const pluginDir = path.join(javaRoot, 'com/vodaivungzvo/multiai');
 fs.mkdirSync(pluginDir, { recursive: true });
-fs.writeFileSync(path.join(pluginDir, 'LocalOtaBridgePlugin.kt'), `package com.vodaivungzvo.multiai
+fs.writeFileSync(path.join(pluginDir, 'LocalOtaBridgePlugin.java'), String.raw`package com.vodaivungzvo.multiai;
 
-import android.app.Activity
-import android.content.Intent
-import com.getcapacitor.*
-import com.getcapacitor.annotation.*
-import fi.iki.elonen.NanoHTTPD
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.util.zip.ZipInputStream
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import com.getcapacitor.ActivityResult;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import fi.iki.elonen.NanoHTTPD;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import org.json.JSONObject;
 
 @CapacitorPlugin(name = "LocalOtaBridge")
-class LocalOtaBridgePlugin : Plugin() {
-  private var server: NanoHTTPD? = null
-  private var zipFile: File? = null
+public class LocalOtaBridgePlugin extends Plugin {
+  private NanoHTTPD server;
+  private File zipFile;
 
   @PluginMethod
-  fun pickZip(call: PluginCall) {
-    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-      addCategory(Intent.CATEGORY_OPENABLE)
-      type = "application/zip"
-      putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
-    }
-    startActivityForResult(call, intent, "onZipPicked")
+  public void pickZip(PluginCall call) {
+    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    intent.addCategory(Intent.CATEGORY_OPENABLE);
+    intent.setType("application/zip");
+    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+      "application/zip", "application/x-zip-compressed", "application/octet-stream"
+    });
+    startActivityForResult(call, intent, "onZipPicked");
   }
 
   @ActivityCallback
-  private fun onZipPicked(call: PluginCall, result: ActivityResult) {
-    if (result.resultCode != Activity.RESULT_OK) { call.reject("Bạn đã hủy chọn file OTA."); return }
-    val uri = result.data?.data ?: run { call.reject("Không đọc được file đã chọn."); return }
+  private void onZipPicked(PluginCall call, ActivityResult result) {
+    if (call == null) return;
+    if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+      call.reject("Bạn đã hủy chọn file OTA.");
+      return;
+    }
+    Uri uri = result.getData().getData();
+    if (uri == null) {
+      call.reject("Không đọc được file đã chọn.");
+      return;
+    }
     try {
-      val target = File(context.cacheDir, "multiai-local-ota.zip")
-      context.contentResolver.openInputStream(uri).use { input ->
-        if (input == null) throw Exception("Không mở được file ZIP.")
-        FileOutputStream(target).use { output ->
-          val buffer = ByteArray(64 * 1024)
-          var total = 0L
-          while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            total += count
-            if (total > 250L * 1024L * 1024L) throw Exception("Gói OTA vượt quá giới hạn 250 MB.")
-            output.write(buffer, 0, count)
-          }
+      File target = new File(getContext().getCacheDir(), "multiai-local-ota.zip");
+      try (InputStream input = getContext().getContentResolver().openInputStream(uri);
+           FileOutputStream output = new FileOutputStream(target)) {
+        if (input == null) throw new Exception("Không mở được file ZIP.");
+        byte[] buffer = new byte[64 * 1024];
+        long total = 0;
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+          total += count;
+          if (total > 250L * 1024L * 1024L) throw new Exception("Gói OTA vượt quá giới hạn 250 MB.");
+          output.write(buffer, 0, count);
         }
       }
-      val detectedVersion = validateZip(target)
-      zipFile = target
-      server?.stop()
-      val token = java.util.UUID.randomUUID().toString().replace("-", "")
-      server = object : NanoHTTPD("127.0.0.1", 0) {
-        override fun serve(session: IHTTPSession): Response {
-          if (session.uri != "/ota-$token.zip" || session.method != Method.GET) {
-            return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Not found")
+      String detectedVersion = validateZip(target);
+      zipFile = target;
+      if (server != null) server.stop();
+      final String token = UUID.randomUUID().toString().replace("-", "");
+      server = new NanoHTTPD("127.0.0.1", 0) {
+        @Override
+        public Response serve(IHTTPSession session) {
+          if (!("/ota-" + token + ".zip").equals(session.getUri()) || session.getMethod() != Method.GET) {
+            return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Not found");
           }
-          val file = zipFile ?: return newFixedLengthResponse(Response.Status.GONE, "text/plain", "Expired")
-          return newChunkedResponse(Response.Status.OK, "application/zip", FileInputStream(file)).apply {
-            addHeader("Cache-Control", "no-store")
-            addHeader("Content-Disposition", "attachment; filename=MultiAI-OTA.zip")
+          File current = zipFile;
+          if (current == null || !current.isFile()) {
+            return newFixedLengthResponse(Response.Status.GONE, "text/plain", "Expired");
+          }
+          try {
+            Response response = newChunkedResponse(Response.Status.OK, "application/zip", new FileInputStream(current));
+            response.addHeader("Cache-Control", "no-store");
+            response.addHeader("Content-Disposition", "attachment; filename=MultiAI-OTA.zip");
+            return response;
+          } catch (Exception error) {
+            return newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "text/plain", "Unable to read OTA file");
           }
         }
-      }
-      server?.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
-      val ret = JSObject()
-      ret.put("url", "http://127.0.0.1:\${server?.listeningPort}/ota-$token.zip")
-      ret.put("fileName", uri.lastPathSegment ?: "MultiAI-OTA.zip")
-      ret.put("size", target.length())
-      ret.put("version", detectedVersion)
-      call.resolve(ret)
-    } catch (error: Exception) {
-      call.reject(error.message ?: "File OTA không hợp lệ.", error)
+      };
+      server.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false);
+      JSObject response = new JSObject();
+      response.put("url", "http://127.0.0.1:" + server.getListeningPort() + "/ota-" + token + ".zip");
+      response.put("fileName", uri.getLastPathSegment() == null ? "MultiAI-OTA.zip" : uri.getLastPathSegment());
+      response.put("size", target.length());
+      response.put("version", detectedVersion);
+      call.resolve(response);
+    } catch (Exception error) {
+      call.reject(error.getMessage() == null ? "File OTA không hợp lệ." : error.getMessage(), error);
     }
   }
 
   @PluginMethod
-  fun stopServing(call: PluginCall) {
-    server?.stop()
-    server = null
-    zipFile?.delete()
-    zipFile = null
-    call.resolve()
+  public void stopServing(PluginCall call) {
+    if (server != null) {
+      server.stop();
+      server = null;
+    }
+    if (zipFile != null) {
+      zipFile.delete();
+      zipFile = null;
+    }
+    call.resolve();
   }
 
-  private fun validateZip(file: File): String {
-    var hasIndex = false
-    var detectedVersion = ""
-    var totalExpanded = 0L
-    var entries = 0
-    ZipInputStream(FileInputStream(file)).use { zip ->
-      while (true) {
-        val entry = zip.nextEntry ?: break
-        entries++
-        if (entries > 20000) throw Exception("ZIP có quá nhiều tệp.")
-        val name = entry.name.replace('\\\\', '/')
-        if (name.startsWith("/") || name.split("/").any { it == ".." }) throw Exception("ZIP chứa đường dẫn không an toàn.")
-        if (!entry.isDirectory && (name == "index.html" || name.endsWith("/index.html"))) hasIndex = true
-        if (name == "release-info.json") {
-          val bytes = zip.readBytes()
-          if (bytes.size > 65536) throw Exception("Thông tin phiên bản trong ZIP quá lớn.")
-          detectedVersion = org.json.JSONObject(String(bytes, Charsets.UTF_8)).optString("otaSemver", "")
+  private String validateZip(File file) throws Exception {
+    boolean hasIndex = false;
+    String detectedVersion = "";
+    long totalExpanded = 0;
+    int entries = 0;
+    try (ZipInputStream zip = new ZipInputStream(new FileInputStream(file))) {
+      ZipEntry entry;
+      byte[] buffer = new byte[64 * 1024];
+      while ((entry = zip.getNextEntry()) != null) {
+        entries++;
+        if (entries > 20000) throw new Exception("ZIP có quá nhiều tệp.");
+        String name = entry.getName().replace('\\\\', '/');
+        if (name.startsWith("/") || name.matches("^[A-Za-z]:.*") || java.util.Arrays.asList(name.split("/")).contains("..")) {
+          throw new Exception("ZIP chứa đường dẫn không an toàn.");
+        }
+        if (!entry.isDirectory() && ("index.html".equals(name) || name.endsWith("/index.html"))) hasIndex = true;
+        if ("release-info.json".equals(name)) {
+          ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+          int count;
+          while ((count = zip.read(buffer)) != -1) {
+            if (bytes.size() + count > 65536) throw new Exception("Thông tin phiên bản trong ZIP quá lớn.");
+            bytes.write(buffer, 0, count);
+          }
+          detectedVersion = new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8)).optString("otaSemver", "");
         } else {
-          val buffer = ByteArray(65536)
-          while (true) {
-            val count = zip.read(buffer)
-            if (count < 0) break
-            totalExpanded += count
-            if (totalExpanded > 500L * 1024L * 1024L) throw Exception("Gói OTA giải nén vượt giới hạn 500 MB.")
+          int count;
+          while ((count = zip.read(buffer)) != -1) {
+            totalExpanded += count;
+            if (totalExpanded > 500L * 1024L * 1024L) throw new Exception("Gói OTA giải nén vượt giới hạn 500 MB.");
           }
         }
-        zip.closeEntry()
+        zip.closeEntry();
       }
     }
-    if (!hasIndex) throw Exception("ZIP không phải gói OTA Multi-AI: thiếu index.html.")
-    return detectedVersion
+    if (!hasIndex) throw new Exception("ZIP không phải gói OTA Multi-AI: thiếu index.html.");
+    return detectedVersion;
   }
 
-  override fun handleOnDestroy() {
-    server?.stop()
-    zipFile?.delete()
-    super.handleOnDestroy()
+  @Override
+  protected void handleOnDestroy() {
+    if (server != null) {
+      server.stop();
+      server = null;
+    }
+    if (zipFile != null) {
+      zipFile.delete();
+      zipFile = null;
+    }
+    super.handleOnDestroy();
   }
 }
 `);
-console.log('Installed local OTA ZIP picker, validation bridge and loopback transport.');
+console.log('Installed Java local OTA ZIP picker, validation bridge and loopback transport.');
