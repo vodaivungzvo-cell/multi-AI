@@ -5,6 +5,7 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
   if (!Capacitor.isNativePlatform()) return;
 
   const root = window.MultiAI || (window.MultiAI = {});
+  root.isNativeShell = true;
   root.nativeUpdater = {
     provider: 'capgo',
     state: 'checking',
