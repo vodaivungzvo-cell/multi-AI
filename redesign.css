@@ -71,3 +71,12 @@ footer .max-w-4xl{width:100%;min-width:0}
 @media(max-width:520px){.app-topbar{gap:5px!important}.app-mode-switch button{padding-inline:9px!important}.app-top-actions button{padding-inline:8px!important;font-size:10px!important}#network-pill{padding:6px!important}.app-composer{gap:4px!important;padding:5px!important}.app-composer>label{padding:8px!important}.app-keyboard-toggle{padding:8px!important}.app-prompt-input{font-size:14px!important}.app-composer #multi-ai-local-toggle{font-size:10px!important;padding:8px!important}}
 @media(prefers-reduced-motion:reduce){.app-topbar,.app-composer,*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 @media(max-width:700px){header,footer,#sub-bar,.modal-sheet,.drawer-backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.modal-sheet{background:rgba(0,0,0,.78)!important}}
+
+/* Persistent UI preferences. */
+body.ui-compact #chat-messages{padding-top:12px!important;padding-bottom:12px!important;gap:12px!important}
+body.ui-compact #sub-bar{min-height:36px!important}
+body.ui-compact footer{padding-top:6px!important;padding-bottom:calc(6px + var(--app-safe-bottom))!important}
+body.ui-compact .app-composer{min-height:54px!important}
+body.ui-reduced-motion *,body.ui-reduced-motion *::before,body.ui-reduced-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.ui-performance header,body.ui-performance footer,body.ui-performance #sub-bar,body.ui-performance .modal-card,body.ui-performance .drawer-left{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+body.ui-performance #chat-messages>div{animation:none!important}
