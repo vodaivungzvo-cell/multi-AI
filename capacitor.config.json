@@ -7,7 +7,7 @@
     "CapacitorUpdater": {
       "autoUpdate": false,
       "resetWhenUpdate": true,
-      "appReadyTimeout": 10000,
+      "appReadyTimeout": 10000
     }
   },
   "android": {
