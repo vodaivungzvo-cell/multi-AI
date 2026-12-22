@@ -104,5 +104,5 @@
   });
 
   global.dispatchEvent(new CustomEvent('multi-ai:local-engine-status', { detail: status() }));
-  loadWasmCore().catch(() => {});
+  loadWasmCore().catch(() => {});\n  // Restore the last selected model after app restart. WebLLM reuses its browser model cache.\n  try {\n    if (global.localStorage.getItem('multi-ai-local-model-v1')) {\n      global.setTimeout(() => initializeWebGpu().catch(error => {\n        global.dispatchEvent(new CustomEvent('multi-ai:local-engine-restore-error', { detail: { message: String(error && error.message || error) } }));\n      }), 250);\n    }\n  } catch (_) {}
 })(window);
