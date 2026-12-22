@@ -30,7 +30,7 @@ rustup target add wasm32-unknown-unknown
 cargo test --manifest-path local-ai/Cargo.toml --workspace
 cargo build --manifest-path local-ai/Cargo.toml --release --target wasm32-unknown-unknown -p local-ai-core
 cargo install wasm-bindgen-cli --locked
-wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core target/wasm32-unknown-unknown/release/local_ai_core.wasm
+wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core local-ai/target/wasm32-unknown-unknown/release/local_ai_core.wasm
 ```
 
 The generated `local-ai/pkg/` directory is a build artifact. GitHub Pages builds it before deployment.
