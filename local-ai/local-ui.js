@@ -13,7 +13,11 @@ function mount(){
  #multi-ai-local-toggle{display:flex;align-items:center;gap:6px;white-space:nowrap;padding:9px 11px;border:1px solid #6255bd;border-radius:12px;background:#242044;color:#dcd6ff;font-size:11px;font-weight:800}
  #multi-ai-local-toggle[aria-pressed=true]{background:linear-gradient(120deg,#4f46e5,#9333ea);color:#fff;box-shadow:0 0 22px #7c3aed55;animation:localGlow 2s infinite}
  #multi-ai-settings{display:none;max-width:980px;margin:8px auto;padding:12px;border:1px solid #51418b;border-radius:16px;background:#171528;color:#eee;gap:10px;flex-wrap:wrap;font-size:12px}
- #multi-ai-settings.open{display:flex}
+ #multi-ai-settings.open{display:flex;box-shadow:0 16px 42px #0008;background:linear-gradient(145deg,#1d1a35,#11111d)}
+ #multi-ai-settings .local-section-title{width:100%;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#a5b4fc;padding-bottom:5px;border-bottom:1px solid #ffffff18}
+ #multi-ai-settings .local-hint{width:100%;color:#9ca3af;font-size:11px;line-height:1.5}
+ #multi-ai-settings .local-actions{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+ #multi-ai-settings .local-actions button{flex:1;min-width:125px}
  #multi-ai-settings label{display:flex;flex-direction:column;gap:5px;flex:1;min-width:120px;color:#c4b5fd}
  #multi-ai-settings select,#multi-ai-settings input,#multi-ai-settings textarea{width:100%;padding:8px;border:1px solid #494363;border-radius:9px;background:#0c0b16;color:#fff}
  #multi-ai-settings textarea{min-height:72px;resize:vertical}
@@ -37,13 +41,17 @@ function mount(){
  composer.insertBefore(toggle,input);
  const settings=document.createElement('div');settings.id='multi-ai-settings';
  settings.innerHTML=`
+ <div class="local-section-title">✦ Hồ sơ AI Local</div>
  <label>Tên AI riêng<input id="local-profile-name" maxlength="48" placeholder="Ví dụ: Trợ lý học tập"></label>
  <label>Chỉ dẫn riêng<textarea id="local-profile-instructions" maxlength="3000" placeholder="Mục tiêu, phong cách trả lời, lĩnh vực ưu tiên..."></textarea></label>
+ <div class="local-section-title">▣ Thư viện mô hình</div>
  <label>Mô hình<select id="local-model">${MODELS.map(m=>'<option value="'+m.id+'">'+m.label+'</option>').join('')}</select></label>
+ <div class="local-hint">Các model tích hợp được kiểm tra theo danh sách WebLLM. Có thể thêm ID model WebLLM bên ngoài; ứng dụng sẽ xác minh ID trong registry trước khi tải. Model GGUF/Safetensors chưa được runtime WebGPU này hỗ trợ trực tiếp.</div>
  <label>Nhiệt độ<input id="local-temperature" type="number" min="0" max="1" step="0.05"></label>
  <label>Token tối đa<select id="local-tokens"><option>64</option><option>96</option><option>128</option><option>160</option><option>256</option></select></label>
- <button class="download" id="local-download">↓ Tải / chuẩn bị mô hình</button>
- <button id="local-settings-save">Lưu cài đặt</button><button id="local-settings-close">Ẩn cài đặt</button>
+ <div class="local-section-title">⬇ Tải model từ thư viện ngoài</div>
+ <label>ID model WebLLM bên ngoài<input id="local-external-model" maxlength="140" placeholder="Dán model_id từ WebLLM registry"></label>
+ <div class="local-actions"><button id="local-add-external">＋ Thêm model ngoài</button><button class="download" id="local-download">↓ Tải / chuẩn bị mô hình</button><button id="local-settings-save">Lưu cài đặt</button><button id="local-settings-close">Ẩn cài đặt</button></div>
  <div id="local-progress-wrap" role="group" aria-label="Tiến trình tải mô hình"><div id="local-download-status" role="status" aria-live="polite" style="color:#c4b5fd">Chưa kiểm tra mô hình.</div><div id="local-progress-label">0%</div><div id="local-progress-track" role="progressbar" aria-label="Tiến trình tải mô hình" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="local-progress-fill"></div></div></div><div id="local-diagnostics">Chẩn đoán thiết bị: đang chờ kiểm tra.</div>`;
  const footer=document.querySelector('footer .max-w-4xl');
  const settingsHost=document.getElementById('local-settings-host');
@@ -83,6 +91,7 @@ function mount(){
  toggle.addEventListener('click',()=>applyMode(toggle.getAttribute('aria-pressed')!=='true'));
  $('local-settings-open').addEventListener('click',()=>{document.getElementById('top-settings-button')?.click();document.getElementById('stab-local')?.click();});
  $('local-settings-close').addEventListener('click',()=>settings.classList.remove('open'));
+ $('local-add-external').addEventListener('click',()=>{const id=$('local-external-model').value.trim();if(!/^[A-Za-z0-9._-]{3,140}$/.test(id)){ $('local-download-status').textContent='Model ID không hợp lệ.';return;}if(!Array.from($('local-model').options).some(o=>o.value===id)){const opt=document.createElement('option');opt.value=id;opt.textContent='Model ngoài · '+id;$('local-model').appendChild(opt);} $('local-model').value=id; $('local-download-status').textContent='Đã thêm ID. Nhấn Tải / chuẩn bị mô hình để xác minh và tải.';});
  $('local-settings-save').addEventListener('click',()=>{$('local-download-status').textContent='Đã lưu cài đặt. Tải lại mô hình nếu đổi model.';savePrefs()});
  $('local-download').addEventListener('click',async()=>{
   const p=savePrefs();$('local-download-status').textContent='Đang khởi tạo WebGPU và tải mô hình…';
