@@ -7,8 +7,12 @@
   const VERSION = 1;
   const root = global.MultiAI || (global.MultiAI = {});
   let adapter = null;
+  let wasmModule = null;
 
   function status() {
+    if (wasmModule) {
+      try { return JSON.parse(wasmModule.local_ai_status_json()); } catch (_) {}
+    }
     if (!adapter) {
       return {
         protocolVersion: VERSION,
@@ -34,6 +38,26 @@
     return status();
   }
 
+  async function loadWasmCore() {
+    if (wasmModule) return status();
+    try {
+      const module = await import('./pkg/local_ai_core.js');
+      await module.default();
+      wasmModule = module;
+      const info = status();
+      global.dispatchEvent(new CustomEvent('multi-ai:local-engine-status', { detail: info }));
+      return info;
+    } catch (error) {
+      return {
+        protocolVersion: VERSION,
+        state: 'foundation-only',
+        inferenceAvailable: false,
+        message: 'Rust WASM bundle is not available yet.',
+        error: String(error && error.message || error)
+      };
+    }
+  }
+
   async function request(message) {
     if (!adapter) {
       return {
@@ -53,8 +77,10 @@
     protocolVersion: VERSION,
     getStatus: status,
     initialize,
+    loadWasmCore,
     request
   });
 
   global.dispatchEvent(new CustomEvent('multi-ai:local-engine-status', { detail: status() }));
+  loadWasmCore().catch(() => {});
 })(window);
