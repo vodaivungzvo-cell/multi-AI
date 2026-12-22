@@ -535,7 +535,7 @@
         <section id="studio-pane-config" class="studio-pane hidden space-y-3">
           <h3 class="font-bold text-sm">Kết nối dịch vụ</h3>
           <p class="text-xs text-zinc-400">Mặc định Studio dùng API Key Gemini đã nhập trong Cài đặt. Có thể cấu hình Cloudflare Worker để giữ khóa bí mật ở máy chủ thay vì trình duyệt.</p>
-          <label class="block text-xs text-zinc-300">URL Cloudflare Worker (tùy chọn)</label><input id="studio-worker-url" class="w-full rounded-xl bg-bg border border-border p-3 text-xs font-mono" placeholder="https://ten-worker.ten-tai-khoan.workers.dev"/>
+          <label class="block text-xs text-zinc-300">URL Cloudflare Worker (tùy chọn)</label><input id="studio-worker-url" class="w-full rounded-xl bg-bg border border-border p-3 text-xs font-mono" placeholder="https://ten-worker.ten-tai-khoan.workers.dev"/><label class="block text-xs text-zinc-300">Mã truy cập Worker</label><input id="studio-worker-token" type="password" autocomplete="off" class="w-full rounded-xl bg-bg border border-border p-3 text-xs font-mono" placeholder="Token riêng của bạn"/>
           <button onclick="saveStudioConfig()" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold">Lưu kết nối</button>
           <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-200">Bảo mật: Repo Public không chứa API Key. Nếu nhập key ở Cài đặt hiện tại, key được lưu trong localStorage của trình duyệt và được gửi trực tiếp tới nhà cung cấp AI. Không chia sẻ thiết bị hoặc bản sao lưu trình duyệt có chứa key.</div>
           <div class="text-xs text-zinc-400">Backend mẫu nằm trong thư mục <code>worker/</code>. Cần cấu hình GEMINI_API_KEY dưới dạng Secret trên Cloudflare trước khi sử dụng Worker.</div>
@@ -1993,7 +1993,7 @@
     function openStudio() {
       document.getElementById('studio-modal').classList.add('open');
       const u = document.getElementById('studio-worker-url');
-      if (u) u.value = settings.studioWorkerUrl || '';
+      if (u) u.value = settings.studioWorkerUrl || ''; const t=document.getElementById('studio-worker-token'); if(t) t.value=settings.studioWorkerToken||'';
       switchStudioTab('image');
     }
     function closeStudio() {
@@ -2008,6 +2008,7 @@
     }
     function saveStudioConfig() {
       settings.studioWorkerUrl = document.getElementById('studio-worker-url').value.trim().replace(/\/+$/,'');
+      settings.studioWorkerToken = document.getElementById('studio-worker-token').value.trim();
       saveState(); showToast('Đã lưu cấu hình Studio.');
     }
     function studioGetGeminiKey() {
@@ -2019,7 +2020,7 @@
     async function studioRequest(path, payload, keyInfo) {
       const worker=(settings.studioWorkerUrl||'').trim();
       if(worker) {
-        const res=await fetch(worker+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const res=await fetch(worker+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(settings.studioWorkerToken||'')},body:JSON.stringify(payload)});
         const data=await res.json().catch(()=>({}));
         if(!res.ok) throw new Error(data.error||('Worker HTTP '+res.status));
         return data;
@@ -2061,7 +2062,7 @@
         const worker=(settings.studioWorkerUrl||'').trim();
         let operation;
         if(worker) {
-          const r=await fetch(worker+'/api/video',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,prompt,aspectRatio:ratio})});
+          const r=await fetch(worker+'/api/video',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(settings.studioWorkerToken||'')},body:JSON.stringify({model,prompt,aspectRatio:ratio})});
           const d=await r.json(); if(!r.ok) throw new Error(d.error||'Worker video error'); operation=d.name||d.operationName;
         } else {
           const {key,base}=studioGetGeminiKey();
@@ -2078,14 +2079,14 @@
       if(attempt>90){status.textContent='Đã chờ quá lâu. Hãy thử kiểm tra lại sau.';return;}
       try {
         const worker=(settings.studioWorkerUrl||'').trim(); let d;
-        if(worker){const r=await fetch(worker+'/api/video/status?name='+encodeURIComponent(operation));d=await r.json();if(!r.ok)throw new Error(d.error||'Status error');}
+        if(worker){const r=await fetch(worker+'/api/video/status?name='+encodeURIComponent(operation),{headers:{'Authorization':'Bearer '+(settings.studioWorkerToken||'')}});d=await r.json();if(!r.ok)throw new Error(d.error||'Status error');}
         else {const {key,base}=studioGetGeminiKey();const r=await fetch(base+'/'+operation+'?key='+encodeURIComponent(key));d=await r.json();if(!r.ok)throw new Error(d.error?.message||'Polling HTTP '+r.status);}
         if(d.done){
           if(d.error) throw new Error(d.error.message||JSON.stringify(d.error));
           const video=d.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri||d.response?.generatedVideos?.[0]?.video?.uri||d.videoUrl;
           if(!video) throw new Error('Tác vụ hoàn tất nhưng không tìm thấy URL video trong phản hồi.');
           let finalUrl=video;
-          if(!worker){const {key}=studioGetGeminiKey();finalUrl=video+(video.includes('?')?'&':'?')+'key='+encodeURIComponent(key);}
+          if(worker){const vr=await fetch(video,{headers:{'Authorization':'Bearer '+(settings.studioWorkerToken||'')}});if(!vr.ok)throw new Error('Không tải được video: HTTP '+vr.status);finalUrl=URL.createObjectURL(await vr.blob());}else{const {key}=studioGetGeminiKey();finalUrl=video+(video.includes('?')?'&':'?')+'key='+encodeURIComponent(key);}
           out.innerHTML='<video controls playsinline class="w-full rounded-xl border border-border" src="'+finalUrl+'"></video><a class="inline-block mt-2 px-4 py-2 rounded-xl bg-emerald-600 text-xs font-bold" href="'+finalUrl+'" target="_blank" rel="noopener">Mở / tải video</a>';
           status.textContent='Video đã hoàn tất.';return;
         }
