@@ -44,14 +44,14 @@ jobs:
         run: npm run prepare:web
       - name: Publish direct-download OTA bundle
         env:
-          OTA_VERSION: ota-${{ github.run_number }}
+          OTA_VERSION: 1.0.${{ github.run_number }}
         run: |
           mkdir -p /tmp/multiai-ota
           (cd www && zip -qr /tmp/multiai-ota/MultiAI-OTA.zip .)
           mkdir -p www/ota
           cp /tmp/multiai-ota/MultiAI-OTA.zip www/ota/MultiAI-OTA.zip
           cat > www/ota/latest.json <<EOF
-          {"version":"${OTA_VERSION}","url":"https://vodaivungzvo-cell.github.io/multi-AI/ota/MultiAI-OTA.zip"}
+          {"version":"${OTA_VERSION}","url":"https://vodaivungzvo-cell.github.io/multi-AI/ota/MultiAI-OTA.zip","downloadPage":"https://github.com/vodaivungzvo-cell/multi-AI/releases"}
           EOF
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
