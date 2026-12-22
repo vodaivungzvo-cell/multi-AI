@@ -3,14 +3,14 @@
   'use strict';
   const PROTOCOL_VERSION = 1;
   const DEFAULT_MODEL = 'Qwen2-0.5B-Instruct-q4f16_1-MLC';
-  const MAX_OUTPUT_TOKENS = 256;
+  const MAX_OUTPUT_TOKENS = 256;\n  const SUPPORTED_MODELS = new Set(['Qwen2-0.5B-Instruct-q4f16_1-MLC','SmolLM2-360M-Instruct-q4f16_1-MLC','Qwen2.5-0.5B-Instruct-q4f16_1-MLC','Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC','Llama-3.2-1B-Instruct-q4f16_1-MLC','Qwen3-0.6B-q4f16_1-MLC']);
   const MODEL_PREF_KEY = 'multi-ai-local-model-v1';
   let engine = null;
   let modelId = DEFAULT_MODEL;
   let state = 'not-loaded';
   let progress = { progress: 0, text: 'Chưa tải mô hình.' };
   let lastError = null;
-  let loadPromise = null;
+  let loadPromise = null;\n  let loadingModel = null;
 
   function publish(type) {
     global.dispatchEvent(new CustomEvent(type || 'multi-ai:local-engine-status', { detail: getStatus() }));
@@ -28,7 +28,7 @@
     const requestedModel = options && options.model || DEFAULT_MODEL;
     if (engine && modelId === requestedModel) return getStatus();
     if (loadPromise) return loadPromise;
-    loadPromise = (async function () {
+    loadingModel = requestedModel;\n    loadPromise = (async function () {
       if (!global.navigator || !global.navigator.gpu) {
         state = 'unsupported'; lastError = 'Trình duyệt này chưa cung cấp WebGPU.';
         publish(); throw new Error(lastError);
@@ -40,9 +40,9 @@
           engine = null;
           if (typeof previous.unload === 'function') await previous.unload();
         }
-        const webllm = await import('https://esm.sh/@mlc-ai/web-llm');
+        const webllm = await import('https://esm.sh/@mlc-ai/web-llm@0.2.89');
         const create = webllm.CreateMLCEngine || webllm.createMLCEngine;
-        if (typeof create !== 'function') throw new Error('Thư viện WebLLM không có hàm tạo engine tương thích.');
+        if (typeof create !== 'function') throw new Error('Thư viện WebLLM không có hàm tạo engine tương thích.');\n        const registry = webllm.prebuiltAppConfig && webllm.prebuiltAppConfig.model_list;\n        if (Array.isArray(registry) && !registry.some(item => item.model_id === requestedModel)) throw new Error('Model ID không có trong danh sách model của WebLLM hiện tại.');
         modelId = requestedModel;
         try { global.localStorage.setItem(MODEL_PREF_KEY, modelId); } catch (_) {}
         try {
@@ -69,7 +69,7 @@
         publish(); throw error;
       }
     })();
-    try { return await loadPromise; } finally { loadPromise = null; }
+    try { return await loadPromise; } finally { loadPromise = null; loadingModel = null; }
   }
   async function handleRequest(request) {
     if (!engine) return { ok: false, code: 'MODEL_NOT_LOADED', status: getStatus(),
@@ -109,7 +109,7 @@
       }
       return { ok: true, requestId: request.requestId, model: modelId, content };
     } catch (error) {
-      return { ok: false, code: 'INFERENCE_FAILED', message: String(error && error.message || error) };
+      const message = String(error && error.message || error);\n      if (/GPUBuffer|external Instance reference|device lost|device was lost/i.test(message)) {\n        const failedEngine = engine; engine = null; state = 'error'; lastError = 'GPU_RESET: GPU bị đặt lại khi đang tạo phản hồi. Hãy tải lại mô hình.';\n        if (failedEngine && typeof failedEngine.unload === 'function') { try { await failedEngine.unload(); } catch (_) {} }\n        publish(); return { ok: false, code: 'GPU_DEVICE_LOST', message: lastError };\n      }\n      return { ok: false, code: 'INFERENCE_FAILED', message };
     }
   }
   global.MultiAI = global.MultiAI || {};
