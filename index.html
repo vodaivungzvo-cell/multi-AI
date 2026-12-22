@@ -916,7 +916,7 @@
 
     function renderMarkdown(md) {
       try { return marked.parse(md || ''); }
-      catch (e) { return escapeHtml(md || '').replace(/\\n/g, '<br>'); }
+      catch (e) { return escapeHtml(md || '').replace(/\n/g, '<br>'); }
     }
 
     function escapeHtml(str) {
