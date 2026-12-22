@@ -1,7 +1,7 @@
 /* Offline-first shell. Cloud API requests are deliberately never cached. */
-const VERSION = "multi-ai-shell-v3";
+const VERSION = "multi-ai-shell-v4";
 const SHELL_CACHE = VERSION;
-const RUNTIME_CACHE = "multi-ai-runtime-v3";
+const RUNTIME_CACHE = "multi-ai-runtime-v4";
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -10,7 +10,8 @@ const SHELL_FILES = [
   "./icons/app-icon.svg",
   "./local-ai/bridge.js",
   "./local-ai/webgpu-adapter.js",
-  "./local-ai/local-ui.js"
+  "./local-ai/local-ui.js",
+  "./redesign.css"
 ];
 const OPTIONAL_CDN = [
   "https://cdn.tailwindcss.com",
