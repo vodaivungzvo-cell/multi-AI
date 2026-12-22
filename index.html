@@ -247,7 +247,7 @@
     }
 
   </style>
-  <link rel="stylesheet" href="./redesign.css?v=4" />
+  <link rel="stylesheet" href="./redesign.css?v=5" />
 </head>
 <body class="flex flex-col h-[100dvh] w-full bg-bg text-zinc-100 select-none sm:select-auto">
 
@@ -481,6 +481,14 @@
           </div>
            <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-3"><div class="text-sm font-semibold text-white">Tham số sinh nội dung</div><div><div class="flex justify-between text-xs"><label for="temperature-input">Temperature</label><span id="temperature-value" class="font-mono text-indigo-300">0.7</span></div><input id="temperature-input" type="range" min="0" max="2" step="0.1" class="w-full accent-indigo-500" oninput="settings.temperature=Number(this.value);document.getElementById('temperature-value').textContent=this.value;saveState();"/><p class="text-[10px] text-zinc-500">Thấp: nhất quán · Cao: sáng tạo.</p></div><div><label for="max-output-input" class="block text-xs text-zinc-300 mb-1">Giới hạn token đầu ra</label><select id="max-output-input" class="w-full px-3 py-2 rounded-xl bg-bg border border-border text-xs text-white" onchange="settings.maxOutputTokens=Number(this.value);saveState();"><option value="2048">2.048 — nhanh</option><option value="4096">4.096 — cân bằng</option><option value="8192">8.192 — dài</option><option value="16384">16.384 — rất dài</option><option value="32768">32.768 — nếu model hỗ trợ</option></select></div></div>
 
+
+          <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-3">
+            <div class="text-sm font-semibold text-white">Giao diện & hiệu năng</div>
+            <label class="flex items-center justify-between gap-3 text-xs text-zinc-300"><span>Giao diện gọn trên điện thoại</span><input type="checkbox" class="w-5 h-5 accent-indigo-500" onchange="setUiPreference('compact',this.checked)" /></label>
+            <label class="flex items-center justify-between gap-3 text-xs text-zinc-300"><span>Giảm hiệu ứng chuyển động</span><input type="checkbox" class="w-5 h-5 accent-indigo-500" onchange="setUiPreference('reducedMotion',this.checked)" /></label>
+            <label class="flex items-center justify-between gap-3 text-xs text-zinc-300"><span>Chế độ hiệu năng (giảm blur và bóng)</span><input type="checkbox" class="w-5 h-5 accent-indigo-500" onchange="setUiPreference('performance',this.checked)" /></label>
+            <p class="text-[10px] text-zinc-500">Các lựa chọn được lưu trên thiết bị và không thay đổi logic đội hình.</p>
+          </div>
           <div class="bg-panel border border-red-900/40 rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div>
               <div class="text-xs font-semibold text-red-400">Đặt lại dữ liệu gốc</div>
@@ -1053,6 +1061,7 @@
     function setMode(mode) {
       state.mode = mode === 'single' ? 'single' : 'multi';
       saveState();
+      loadUiPreferences();
       applyModeUI();
       renderMessages();
       registerOfflineShell();
@@ -2744,6 +2753,33 @@
       }catch(e){status.textContent='Lỗi tạo tệp: '+e.message;}
     }
 
+
+
+    function setUiPreference(name, value) {
+      const allowed = ['compact', 'reducedMotion', 'performance'];
+      if (!allowed.includes(name)) return;
+      let prefs = {};
+      try { prefs = JSON.parse(localStorage.getItem('multi-ai-ui-preferences-v1') || '{}'); } catch (_) {}
+      prefs[name] = !!value;
+      try { localStorage.setItem('multi-ai-ui-preferences-v1', JSON.stringify(prefs)); } catch (_) {}
+      document.body.classList.toggle('ui-compact', !!prefs.compact);
+      document.body.classList.toggle('ui-reduced-motion', !!prefs.reducedMotion);
+      document.body.classList.toggle('ui-performance', !!prefs.performance);
+    }
+    function loadUiPreferences() {
+      let prefs = {};
+      try { prefs = JSON.parse(localStorage.getItem('multi-ai-ui-preferences-v1') || '{}'); } catch (_) {}
+      setUiPreference('compact', !!prefs.compact);
+      setUiPreference('reducedMotion', !!prefs.reducedMotion);
+      setUiPreference('performance', !!prefs.performance);
+      const controls = [
+        ['compact', 'compact'], ['reducedMotion', 'reducedMotion'], ['performance', 'performance']
+      ];
+      controls.forEach(([name, key]) => {
+        const el = document.querySelector('[onchange="setUiPreference(\'' + name + '\',this.checked)"]');
+        if (el) el.checked = !!prefs[key];
+      });
+    }
 
     function updateNetworkStatus() {
       const offline = !navigator.onLine;
