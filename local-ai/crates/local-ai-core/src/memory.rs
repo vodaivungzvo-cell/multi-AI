@@ -51,7 +51,9 @@ impl MemoryBudget {
 
         let mut current = self.inner.used.load(Ordering::Relaxed);
         loop {
-            let next = current.checked_add(bytes).ok_or(MemoryBudgetError::BudgetExceeded)?;
+            let next = current
+                .checked_add(bytes)
+                .ok_or(MemoryBudgetError::BudgetExceeded)?;
             if next > self.inner.limit {
                 return Err(MemoryBudgetError::BudgetExceeded);
             }
@@ -101,7 +103,10 @@ mod tests {
         let budget = MemoryBudget::new(100);
         let reservation = budget.try_reserve(70).unwrap();
         assert_eq!(budget.used_bytes(), 70);
-        assert_eq!(budget.try_reserve(31).unwrap_err(), MemoryBudgetError::BudgetExceeded);
+        assert_eq!(
+            budget.try_reserve(31).unwrap_err(),
+            MemoryBudgetError::BudgetExceeded
+        );
         drop(reservation);
         assert_eq!(budget.available_bytes(), 100);
     }
