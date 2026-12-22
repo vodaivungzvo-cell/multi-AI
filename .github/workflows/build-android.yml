@@ -89,10 +89,10 @@ jobs:
           from pathlib import Path
           path = Path("android/app/build.gradle")
           source = path.read_text()
-          source, count = re.subn(r"versionCode\\s+\\d+", "versionCode " + os.environ["BUILD_NUMBER"], source, count=1)
+          source, count = re.subn(r"versionCode\s+\d+", "versionCode " + os.environ["BUILD_NUMBER"], source, count=1)
           if count != 1:
               raise SystemExit("Could not set Android versionCode")
-          source, count = re.subn(r'versionName\\s+"[^"]+"', 'versionName "1.0.' + os.environ["BUILD_NUMBER"] + '"', source, count=1)
+          source, count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.0.' + os.environ["BUILD_NUMBER"] + '"', source, count=1)
           if count != 1:
               raise SystemExit("Could not set Android versionName")
           path.write_text(source)
