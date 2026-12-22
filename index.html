@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" href="./icons/app-icon.svg" />
   <title>AI Team Studio — Đơn & Đa Agent</title>
   <script src="./updater.js"></script>
+  <script defer src="./preferences-ui.js"></script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Inter & JetBrains Mono -->
@@ -522,6 +523,19 @@
            <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-3"><div class="text-sm font-semibold text-white">Tham số sinh nội dung</div><div><div class="flex justify-between text-xs"><label for="temperature-input">Temperature</label><span id="temperature-value" class="font-mono text-indigo-300">0.7</span></div><input id="temperature-input" type="range" min="0" max="2" step="0.1" class="w-full accent-indigo-500" oninput="settings.temperature=Number(this.value);document.getElementById('temperature-value').textContent=this.value;saveState();"/><p class="text-[10px] text-zinc-500">Thấp: nhất quán · Cao: sáng tạo.</p></div><div><label for="max-output-input" class="block text-xs text-zinc-300 mb-1">Giới hạn token đầu ra</label><select id="max-output-input" class="w-full px-3 py-2 rounded-xl bg-bg border border-border text-xs text-white" onchange="settings.maxOutputTokens=Number(this.value);saveState();"><option value="2048">2.048 — nhanh</option><option value="4096">4.096 — cân bằng</option><option value="8192">8.192 — dài</option><option value="16384">16.384 — rất dài</option><option value="32768">32.768 — nếu model hỗ trợ</option></select></div></div>
 
 
+          <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-3">
+            <div class="text-sm font-semibold text-white">🌐 Ngôn ngữ & trải nghiệm</div>
+            <label class="block text-xs text-zinc-300">Ngôn ngữ giao diện
+              <select id="app-language-select" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-bg border border-border text-sm" onchange="window.MultiAI?.preferences?.setLanguage(this.value)">
+                <option value="vi">Tiếng Việt</option><option value="en">English</option>
+              </select>
+            </label>
+            <div class="flex items-center justify-between gap-3">
+              <div><div class="text-xs font-semibold text-white">Tối ưu nhanh cho máy 4 GB RAM</div><p class="text-[10px] text-zinc-500">Giảm tải giao diện, giới hạn tác vụ song song và ưu tiên model Local nhỏ.</p></div>
+              <button type="button" onclick="window.MultiAI?.preferences?.applyLowMemoryPreset()" class="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Bật chế độ nhẹ</button>
+            </div>
+            <div id="app-preferences-status" class="text-[10px] text-zinc-400" role="status" aria-live="polite">Cài đặt sẽ được lưu trên thiết bị.</div>
+          </div>
           <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-3">
             <div class="text-sm font-semibold text-white">Giao diện & hiệu năng</div>
             <label class="flex items-center justify-between gap-3 text-xs text-zinc-300"><span>Giao diện gọn trên điện thoại</span><input type="checkbox" class="w-5 h-5 accent-indigo-500" onchange="setUiPreference('compact',this.checked)" /></label>
