@@ -7,7 +7,7 @@ function readPrefs(){try{return {...DEFAULTS,...JSON.parse(localStorage.getItem(
 function mount(){
  const composer=document.querySelector('footer .max-w-4xl > div'),input=document.getElementById('prompt-input');
  if(!composer||!input||document.getElementById('multi-ai-local-toggle'))return;
- const prefs=readPrefs(),style=document.createElement('style');
+ const prefs=readPrefs(),style=document.createElement('style');window.MultiAI=window.MultiAI||{};window.MultiAI.localPreferences=prefs;
  style.textContent=`
  #multi-ai-local-toggle{display:flex;align-items:center;gap:6px;white-space:nowrap;padding:9px 11px;border:1px solid #6255bd;border-radius:12px;background:#242044;color:#dcd6ff;font-size:11px;font-weight:800}
  #multi-ai-local-toggle[aria-pressed=true]{background:linear-gradient(120deg,#4f46e5,#9333ea);color:#fff;box-shadow:0 0 22px #7c3aed55;animation:localGlow 2s infinite}
@@ -40,7 +40,7 @@ function mount(){
  const banner=document.createElement('div');banner.id='local-mode-banner';banner.innerHTML='<b>✦ LOCAL MODE</b><span id="local-mode-status">Chưa tải mô hình</span><button id="local-settings-open" type="button" style="margin-left:auto;color:#ddd6fe">⚙ Cài đặt</button>';footer.appendChild(banner);
  const $=id=>document.getElementById(id);
  $('local-model').value=prefs.model;$('local-temperature').value=prefs.temperature;$('local-tokens').value=String(prefs.maxTokens);
- function savePrefs(){const p={model:$('local-model').value,temperature:Math.min(1,Math.max(0,Number($('local-temperature').value)||0)),maxTokens:Math.min(256,Math.max(32,Number($('local-tokens').value)||160))};try{localStorage.setItem(PREF,JSON.stringify(p));localStorage.setItem('multi-ai-local-model-v1',p.model)}catch(_){}return p}
+ function savePrefs(){const p={model:$('local-model').value,temperature:Math.min(1,Math.max(0,Number($('local-temperature').value)||0)),maxTokens:Math.min(256,Math.max(32,Number($('local-tokens').value)||160))};try{localStorage.setItem(PREF,JSON.stringify(p));localStorage.setItem('multi-ai-local-model-v1',p.model)}catch(_){}window.MultiAI=window.MultiAI||{};window.MultiAI.localPreferences=p;return p}
  function status(){
   const s=window.MultiAI?.localEngine?.getStatus?.()||{},t=s.inferenceAvailable?'Sẵn sàng · '+(s.model||'mô hình cục bộ'):s.state==='loading'?'Đang tải mô hình…':s.state==='unsupported'?'Thiết bị chưa hỗ trợ WebGPU':'Chưa tải mô hình';
   $('local-mode-status').textContent=t;$('local-download-status').textContent=(s.progress?.text||t)+(s.progress?.progress!=null?' · '+Math.round(s.progress.progress*100)+'%':'');
