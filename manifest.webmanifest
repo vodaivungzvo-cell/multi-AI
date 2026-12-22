@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "AI Team Studio — Multi-AI",
+  "short_name": "AI Team Studio",
+  "description": "Không gian làm việc Multi-AI với chế độ ngoại tuyến cho các chức năng cục bộ.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09090b",
+  "theme_color": "#111114",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
