@@ -17,6 +17,11 @@ function mount(){
  #multi-ai-settings select,#multi-ai-settings input{width:100%;padding:8px;border:1px solid #494363;border-radius:9px;background:#0c0b16;color:#fff}
  #multi-ai-settings button{padding:9px 12px;border-radius:10px;background:#332765;color:white;border:1px solid #6652ad;font-weight:700}
  #multi-ai-settings .download{background:linear-gradient(120deg,#4f46e5,#9333ea)}
+ #local-progress-wrap{width:100%;display:grid;grid-template-columns:1fr auto;gap:7px 10px;align-items:center}
+ #local-progress-track{height:11px;overflow:hidden;border-radius:99px;background:#090814;border:1px solid #514477;grid-column:1/-1}
+ #local-progress-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#6366f1,#a855f7,#22d3ee);transition:width .22s ease;box-shadow:0 0 12px #8b5cf6aa}
+ #local-progress-label{font-weight:800;color:#ddd6fe;font-variant-numeric:tabular-nums}
+ #local-diagnostics{width:100%;color:#a5b4fc;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
  #local-mode-banner{display:none;align-items:center;gap:8px;margin:8px auto;max-width:980px;padding:7px 12px;border:1px solid #7555b7;border-radius:99px;background:#24163d;color:#e9ddff;font-size:11px}
  body.local-mode #local-mode-banner{display:flex;animation:localIn .3s}
  body.local-mode{background:radial-gradient(ellipse at 50% 0%,#54278b44,transparent 50%),#090910!important}
@@ -35,7 +40,7 @@ function mount(){
  <label>Token tối đa<select id="local-tokens"><option>64</option><option>128</option><option>160</option><option>256</option></select></label>
  <button class="download" id="local-download">↓ Tải / chuẩn bị mô hình</button>
  <button id="local-settings-save">Lưu cài đặt</button><button id="local-settings-close">Ẩn cài đặt</button>
- <div id="local-download-status" role="status" style="width:100%;color:#c4b5fd">Chưa kiểm tra mô hình.</div>`;
+ <div id="local-progress-wrap" role="group" aria-label="Tiến trình tải mô hình"><div id="local-download-status" role="status" aria-live="polite" style="color:#c4b5fd">Chưa kiểm tra mô hình.</div><div id="local-progress-label">0%</div><div id="local-progress-track" role="progressbar" aria-label="Tiến trình tải mô hình" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="local-progress-fill"></div></div></div><div id="local-diagnostics">Chẩn đoán thiết bị: đang chờ kiểm tra.</div>`;
  const footer=document.querySelector('footer .max-w-4xl');footer.appendChild(settings);
  const banner=document.createElement('div');banner.id='local-mode-banner';banner.innerHTML='<b>✦ LOCAL MODE</b><span id="local-mode-status">Chưa tải mô hình</span><button id="local-settings-open" type="button" style="margin-left:auto;color:#ddd6fe">⚙ Cài đặt</button>';footer.appendChild(banner);
  const $=id=>document.getElementById(id);
@@ -43,8 +48,21 @@ function mount(){
  function savePrefs(){const p={model:$('local-model').value,temperature:Math.min(1,Math.max(0,Number($('local-temperature').value)||0)),maxTokens:Math.min(256,Math.max(32,Number($('local-tokens').value)||160))};try{localStorage.setItem(PREF,JSON.stringify(p));localStorage.setItem('multi-ai-local-model-v1',p.model)}catch(_){}window.MultiAI=window.MultiAI||{};window.MultiAI.localPreferences=p;return p}
  function status(){
   const s=window.MultiAI?.localEngine?.getStatus?.()||{},t=s.inferenceAvailable?'Sẵn sàng · '+(s.loadedModel||s.model||'mô hình cục bộ'):s.state==='loading'?'Đang tải mô hình…':s.state==='unsupported'?'Thiết bị chưa hỗ trợ WebGPU':s.state==='error'?'Tải thất bại · '+(s.lastError||'hãy thử lại'):'Chưa tải mô hình';
-  $('local-mode-status').textContent=t;$('local-download-status').textContent=(s.state==='error'||s.state==='unsupported'?t:(s.progress?.text||t))+(s.progress?.progress!=null?' · '+Math.round(s.progress.progress*100)+'%':'');
+  const raw=Number(s.progress?.progress),pct=s.inferenceAvailable?100:(Number.isFinite(raw)?Math.max(0,Math.min(100,Math.round(raw*100))):0);
+  $('local-mode-status').textContent=t;
+  $('local-download-status').textContent=s.state==='error'||s.state==='unsupported'?t:(s.progress?.text||t);
+  $('local-progress-label').textContent=pct+'%';
+  $('local-progress-fill').style.width=pct+'%';
+  $('local-progress-track').setAttribute('aria-valuenow',String(pct));
   $('local-download').disabled=s.state==='loading';$('local-download').textContent=s.inferenceAvailable?'✓ Mô hình đã sẵn sàng':s.state==='loading'?'Đang tải…':'↓ Tải / chuẩn bị mô hình';
+  const gpu=s.webgpuAvailable?'WebGPU: có':'WebGPU: không có';
+  const storage=navigator.storage;
+  $('local-diagnostics').textContent=gpu+' · Runtime: '+(s.runtime||'chưa khởi tạo')+' · Trạng thái: '+(s.state||'unknown')+(s.warning?' · '+s.warning:'');
+  if(storage?.estimate) storage.estimate().then(q=>{
+    const used=Number(q.usage||0),quota=Number(q.quota||0);
+    const fmt=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':(n/1048576).toFixed(0)+' MB';
+    $('local-diagnostics').textContent=gpu+' · Bộ nhớ web: '+fmt(used)+(quota?' / '+fmt(quota):'')+' · '+(s.state||'unknown')+(s.warning?' · '+s.warning:'');
+  }).catch(()=>{});
  }
  function applyMode(active){
   window.MultiAI=window.MultiAI||{};window.MultiAI.localMode=active;
