@@ -861,6 +861,18 @@
       downloadTextFile(m.content || '', `${safeName}_${Date.now()}.md`);
     }
 
+    function closeHtmlPreview() {
+      const modal = document.getElementById('html-preview-modal');
+      const frame = document.getElementById('html-preview-frame');
+      if (frame) {
+        try { frame.contentWindow?.stop(); } catch (_) {}
+        frame.srcdoc = '<!doctype html><html><head></head><body></body></html>';
+        frame.removeAttribute('src');
+        frame.src = 'about:blank';
+      }
+      if (modal) modal.classList.remove('open');
+    }
+
     function previewHtmlCode(encoded) {
       try {
         const html = decodeURIComponent(encoded);
@@ -879,8 +891,8 @@
             </div>
           `;
           document.body.appendChild(modal);
-          modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
-          document.getElementById('html-preview-close').addEventListener('click', () => modal.classList.remove('open'));
+          modal.addEventListener('click', (e) => { if (e.target === modal) closeHtmlPreview(); });
+          document.getElementById('html-preview-close').addEventListener('click', closeHtmlPreview);
         }
         const frame = document.getElementById('html-preview-frame');
         frame.srcdoc = html;
@@ -889,6 +901,9 @@
         showToast('Lỗi mở xem trước HTML.');
       }
     }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('html-preview-modal')?.classList.contains('open')) closeHtmlPreview(); });
+    window.addEventListener('pagehide', closeHtmlPreview);
 
     function copyMessageById(msgId, btnEl) {
       const chat = getCurrentChat();
