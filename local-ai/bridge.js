@@ -10,6 +10,7 @@
   let wasmModule = null;
 
   function status() {
+    if (adapter) return adapter.getStatus();
     if (wasmModule) {
       try { return JSON.parse(wasmModule.local_ai_status_json()); } catch (_) {}
     }
@@ -21,7 +22,12 @@
         message: 'Rust core scaffold is installed; inference backend is not integrated yet.'
       };
     }
-    return adapter.getStatus();
+    return {
+      protocolVersion: VERSION,
+      state: 'foundation-only',
+      inferenceAvailable: false,
+      message: 'Rust core scaffold is installed; inference backend is not integrated yet.'
+    };
   }
 
   async function initialize(candidate) {
