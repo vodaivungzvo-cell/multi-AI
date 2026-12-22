@@ -1,70 +1,79 @@
-/* Optional browser-local inference adapter.
- * Uses WebLLM/WebGPU only after an explicit user action. Model assets are
- * downloaded by WebLLM on first use and may be reused from its browser cache.
- * No provider API key is read or stored here.
- */
+/* Browser-local inference adapter. Model files are cached by WebLLM in browser storage. */
 (function (global) {
   'use strict';
-
   const PROTOCOL_VERSION = 1;
   const DEFAULT_MODEL = 'Qwen2-0.5B-Instruct-q4f16_1-MLC';
-  const MAX_OUTPUT_TOKENS = 256;\n  const MODEL_PREF_KEY = 'multi-ai-local-model-v1';
+  const MAX_OUTPUT_TOKENS = 256;
+  const MODEL_PREF_KEY = 'multi-ai-local-model-v1';
   let engine = null;
+  let modelId = DEFAULT_MODEL;
   let state = 'not-loaded';
   let progress = { progress: 0, text: 'Chưa tải mô hình.' };
   let lastError = null;
+  let loadPromise = null;
 
+  function publish(type) {
+    global.dispatchEvent(new CustomEvent(type || 'multi-ai:local-engine-status', { detail: getStatus() }));
+  }
   function getStatus() {
     return {
-      protocolVersion: PROTOCOL_VERSION,
-      state,
-      inferenceAvailable: !!engine,
-      runtime: 'webllm-webgpu',
-      model: engine ? DEFAULT_MODEL : null,
+      protocolVersion: PROTOCOL_VERSION, state, inferenceAvailable: !!engine,
+      runtime: 'webllm-webgpu', model: modelId, loadedModel: engine ? modelId : null,
       webgpuAvailable: !!(global.navigator && global.navigator.gpu),
-      progress,
-      warning: 'Cần trình duyệt hỗ trợ WebGPU và bộ nhớ đủ lớn. Lần đầu tải mô hình cần Internet.'
+      progress, lastError,
+      warning: 'Cần trình duyệt hỗ trợ WebGPU và đủ bộ nhớ. Lần tải đầu cần Internet.'
     };
   }
-
   async function load(options) {
-    if (engine) return getStatus();
-    if (!global.navigator || !global.navigator.gpu) {
-      state = 'unsupported';
-      throw new Error('Thiết bị/trình duyệt chưa hỗ trợ WebGPU. Hãy dùng Android/WebView mới hoặc runtime native.');
-    }
-    state = 'loading';
-    lastError = null;
-    try {
-      const model = options && options.model || DEFAULT_MODEL;\n      try { if (global.navigator.storage && global.navigator.storage.persist) await global.navigator.storage.persist(); } catch (_) {}
-      const moduleUrl = 'https://esm.sh/@mlc-ai/web-llm';
-      const webllm = await import(moduleUrl);
-      const create = webllm.CreateMLCEngine || webllm.createMLCEngine;
-      if (typeof create !== 'function') throw new Error('Không tìm thấy WebLLM engine entry point.');
-      try { global.localStorage.setItem('multi-ai-local-model-v1', model); } catch (_) {}\n      engine = await create(model, {
-        initProgressCallback: (next) => {
-          progress = {
-            progress: Number(next && next.progress || 0),
-            text: String(next && next.text || 'Đang chuẩn bị mô hình.')
-          };
-          global.dispatchEvent(new CustomEvent('multi-ai:local-engine-progress', { detail: progress }));
+    const requestedModel = options && options.model || DEFAULT_MODEL;
+    if (engine && modelId === requestedModel) return getStatus();
+    if (loadPromise) return loadPromise;
+    loadPromise = (async function () {
+      if (!global.navigator || !global.navigator.gpu) {
+        state = 'unsupported'; lastError = 'Trình duyệt này chưa cung cấp WebGPU.';
+        publish(); throw new Error(lastError);
+      }
+      state = 'loading'; lastError = null; progress = { progress: 0, text: 'Đang khởi tạo WebGPU…' }; publish();
+      try {
+        if (engine && modelId !== requestedModel) {
+          const previous = engine;
+          engine = null;
+          if (typeof previous.unload === 'function') await previous.unload();
         }
-      });
-      try { if (global.navigator.storage && global.navigator.storage.persist) await global.navigator.storage.persist(); } catch (_) {}\n      state = 'ready';
-      progress = { progress: 1, text: 'Mô hình đã sẵn sàng.' };
-      return getStatus();
-    } catch (error) {
-      engine = null;
-      state = 'error';
-      lastError = String(error && error.message || error);
-      throw error;
-    }
+        const webllm = await import('https://esm.sh/@mlc-ai/web-llm');
+        const create = webllm.CreateMLCEngine || webllm.createMLCEngine;
+        if (typeof create !== 'function') throw new Error('Thư viện WebLLM không có hàm tạo engine tương thích.');
+        modelId = requestedModel;
+        try { global.localStorage.setItem(MODEL_PREF_KEY, modelId); } catch (_) {}
+        try {
+          if (global.navigator.storage && global.navigator.storage.persist) await global.navigator.storage.persist();
+        } catch (_) {}
+        engine = await create(modelId, {
+          initProgressCallback: function (next) {
+            progress = {
+              progress: Math.max(0, Math.min(1, Number(next && next.progress || 0))),
+              text: String(next && next.text || 'Đang tải dữ liệu mô hình…')
+            };
+            publish('multi-ai:local-engine-progress');
+          }
+        });
+        state = 'ready'; progress = { progress: 1, text: 'Mô hình đã sẵn sàng.' };
+        try {
+          if (global.navigator.storage && global.navigator.storage.persist) await global.navigator.storage.persist();
+        } catch (_) {}
+        publish(); return getStatus();
+      } catch (error) {
+        engine = null; state = 'error';
+        lastError = String(error && error.message || error);
+        progress = { progress: 0, text: 'Tải mô hình thất bại.' };
+        publish(); throw error;
+      }
+    })();
+    try { return await loadPromise; } finally { loadPromise = null; }
   }
-
   async function handleRequest(request) {
-    if (!engine) {
-      return { ok: false, code: 'MODEL_NOT_LOADED', status: getStatus(), message: 'Hãy tải mô hình cục bộ trước.' };
-    }
+    if (!engine) return { ok: false, code: 'MODEL_NOT_LOADED', status: getStatus(),
+      message: 'Hãy tải mô hình cục bộ trước.' };
     const messages = Array.isArray(request && request.messages) ? request.messages : null;
     if (!messages || messages.length === 0 || messages.length > 32) {
       return { ok: false, code: 'INVALID_MESSAGES', message: 'Cần từ 1 đến 32 tin nhắn.' };
@@ -81,34 +90,30 @@
       }
       safeMessages.push({ role: item.role, content: item.content });
     }
-    const requested = Number(request.maxTokens || 256);
-    const maxTokens = Math.max(32, Math.min(MAX_OUTPUT_TOKENS, Number.isFinite(requested) ? requested : 256));
+    const requestedTokens = Number(request.maxTokens || 160);
+    const maxTokens = Math.max(32, Math.min(MAX_OUTPUT_TOKENS,
+      Number.isFinite(requestedTokens) ? requestedTokens : 160));
     try {
       const stream = await engine.chat.completions.create({
         messages: safeMessages,
         temperature: Math.max(0, Math.min(1, Number(request.temperature ?? 0.35))),
-        max_tokens: maxTokens,
-        stream: true,
-        
+        max_tokens: maxTokens, stream: true
       });
       let content = '';
-      let usage = null;
       for await (const chunk of stream) {
         const delta = chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
         if (delta && typeof delta.content === 'string') {
           content += delta.content;
           if (typeof request.onToken === 'function') request.onToken(delta.content, content);
         }
-        if (chunk.usage) usage = chunk.usage;
       }
-      return { ok: true, requestId: request.requestId, model: DEFAULT_MODEL, content, usage };
+      return { ok: true, requestId: request.requestId, model: modelId, content };
     } catch (error) {
       return { ok: false, code: 'INFERENCE_FAILED', message: String(error && error.message || error) };
     }
   }
-
   global.MultiAI = global.MultiAI || {};
   global.MultiAI.createWebGpuLocalAdapter = function () {
-    return { getStatus, load, handleRequest, getLastError: () => lastError };
+    return { getStatus, load, handleRequest, getLastError: function () { return lastError; } };
   };
 })(window);
