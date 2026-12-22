@@ -55,8 +55,8 @@
 
   async function load(options) {
     const requestedModel = options && options.model || DEFAULT_MODEL;
-    if (!SUPPORTED_MODELS.has(requestedModel)) {
-      throw new Error('Model chưa nằm trong danh sách đã xác minh của Multi-AI.');
+    if (typeof requestedModel !== 'string' || requestedModel.length > 140 || !/^[A-Za-z0-9._-]+$/.test(requestedModel)) {
+      throw new Error('Model ID không hợp lệ.');
     }
     if (engine && modelId === requestedModel) return getStatus();
 
@@ -91,8 +91,11 @@
         }
 
         const registry = webllm.prebuiltAppConfig && webllm.prebuiltAppConfig.model_list;
+        if (!SUPPORTED_MODELS.has(requestedModel) && (!Array.isArray(registry) || !registry.some(item => item.model_id === requestedModel))) {
+          throw new Error('Model ID bên ngoài không có trong registry WebLLM hiện tại. Hãy dùng model_id được WebLLM hỗ trợ.');
+        }
         if (Array.isArray(registry) && !registry.some(item => item.model_id === requestedModel)) {
-          throw new Error('Model ID không có trong danh sách model của WebLLM hiện tại.');
+          throw new Error('Model tích hợp không có trong registry WebLLM hiện tại.');
         }
 
         try {
