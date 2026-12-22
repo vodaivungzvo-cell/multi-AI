@@ -2,7 +2,9 @@
 pub fn apply_key(prefix: &str, selected: &str, suffix: &str, key: &str) -> String {
     let mut left = prefix.to_owned();
     match key {
-        "BACKSPACE" if selected.is_empty() => { left.pop(); }
+        "BACKSPACE" if selected.is_empty() => {
+            left.pop();
+        }
         "BACKSPACE" => {}
         "ENTER" => left.push('\n'),
         "SPACE" => left.push(' '),
