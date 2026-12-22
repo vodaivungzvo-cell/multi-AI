@@ -25,3 +25,11 @@ pub fn local_ai_validate_model_path(path: &str) -> bool {
 pub fn local_ai_memory_budget_bytes() -> u32 {
     crate::config::EngineConfig::default().memory_budget_bytes as u32
 }
+
+
+/// Applies one in-app keyboard action using Rust Unicode-safe string operations.
+/// Selection is passed as prefix/selected/suffix to avoid UTF-16 vs UTF-8 offsets.
+#[wasm_bindgen]
+pub fn local_ai_keyboard_edit(prefix: &str, selected: &str, suffix: &str, key: &str) -> String {
+    crate::keyboard::apply_key(prefix, selected, suffix, key)
+}
