@@ -57,3 +57,25 @@ node --check worker/worker.js
 ## Local inference status
 
 An opt-in browser-local inference adapter is available through WebGPU/WebLLM. It must be started explicitly with `window.MultiAI.localEngine.initializeWebGpu()`; the first model download needs Internet and compatible WebGPU hardware. Low-memory Android devices may not be able to load this model. A native Android inference backend is still a separate required phase; the browser adapter does not claim native/offline Android inference.
+
+
+## Android APK (32-bit and 64-bit)
+
+The repository now includes a Capacitor 8 Android shell and a GitHub Actions matrix build:
+- `armeabi-v7a`: 32-bit ARM debug APK.
+- `arm64-v8a`: 64-bit ARM debug APK.
+
+Run **Actions → Build Multi-AI Android APKs → Run workflow** or push a code change to `main`. Download the two APKs from the workflow's Artifacts section. These are installable debug builds for testing, not Play Store-signed release packages.
+
+The Android project is generated during CI from `capacitor.config.json`; no generated Gradle project is committed. Web assets are staged into `www/` and bundled into the APK. The same staged bundle is deployed to GitHub Pages.
+
+## OTA web updates
+
+The app includes `@capgo/capacitor-updater` and calls `notifyAppReady()` on native startup so a failed web bundle can roll back. OTA can update HTML, CSS, JavaScript and web assets; native Kotlin/Java, Capacitor plugins, permissions and native configuration still require a new APK.
+
+To enable automatic OTA publishing:
+1. Create the app `com.vodaivungzvo.multiai` in the Capgo dashboard.
+2. Add a GitHub Actions repository secret named `CAPGO_TOKEN`.
+3. Push a web-layer change to `main` or run **Publish Multi-AI OTA Web Update** manually.
+
+Without that secret and the Capgo app registration, APK builds and GitHub Pages deployment still run, but OTA bundles are not published. Do not place the API token in source code.
