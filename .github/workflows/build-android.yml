@@ -118,9 +118,9 @@ jobs:
           test -s "$APK"
           if [ -n "${MULTIAI_KEYSTORE_BASE64:-}" ] && [ -n "${MULTIAI_KEY_ALIAS:-}" ] && [ -n "${MULTIAI_KEYSTORE_PASSWORD:-}" ] && [ -n "${MULTIAI_KEY_PASSWORD:-}" ]; then
             echo "$MULTIAI_KEYSTORE_BASE64" | base64 --decode > /tmp/multiai-release.jks
-            zipalign -f -v 4 "$APK" /tmp/multiai-aligned.apk
-            apksigner sign --ks /tmp/multiai-release.jks --ks-key-alias "$MULTIAI_KEY_ALIAS" --ks-pass env:MULTIAI_KEYSTORE_PASSWORD --key-pass env:MULTIAI_KEY_PASSWORD --out "dist/MultiAI-${ABI_LABEL}.apk" /tmp/multiai-aligned.apk
-            apksigner verify --verbose "dist/MultiAI-${ABI_LABEL}.apk"
+            $ANDROID_HOME/build-tools/36.0.0/zipalign -f -v 4 "$APK" /tmp/multiai-aligned.apk
+            $ANDROID_HOME/build-tools/36.0.0/apksigner sign --ks /tmp/multiai-release.jks --ks-key-alias "$MULTIAI_KEY_ALIAS" --ks-pass env:MULTIAI_KEYSTORE_PASSWORD --key-pass env:MULTIAI_KEY_PASSWORD --out "dist/MultiAI-${ABI_LABEL}.apk" /tmp/multiai-aligned.apk
+            $ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose "dist/MultiAI-${ABI_LABEL}.apk"
             echo "Signing mode: persistent release key" >> dist/BUILD-INFO.txt
           else
             cp "$APK" "dist/MultiAI-${ABI_LABEL}.apk"
