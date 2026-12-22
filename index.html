@@ -1094,7 +1094,8 @@
       const left = document.getElementById('sub-bar-left');
       const right = document.getElementById('sub-bar-right');
       const demoDot = document.getElementById('demo-dot');
-      if (demoDot) demoDot.classList.toggle('hidden', !settings.demoMode);
+      const validKeys = (settings.apiKeys || []).filter(k => k.apiKey && k.apiKey.trim()).length;
+      if (demoDot) demoDot.classList.toggle('hidden', !settings.demoMode && validKeys > 0);
 
       if (left) {
         if (state.mode === 'multi') {
@@ -1104,13 +1105,14 @@
         }
       }
       if (right) {
-        const validKeys = (settings.apiKeys || []).filter(k => k.apiKey && k.apiKey.trim()).length;
         const keyBadge = validKeys >= 5
           ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">${validKeys} API Key</span>`
           : `<span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-semibold">${validKeys}/5 API Key</span>`;
         const demoBadge = settings.demoMode
           ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Demo</span>`
-          : `<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold">Live</span>`;
+          : validKeys === 0
+            ? `<span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-semibold">Thiếu API Key</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold">Live</span>`;
         right.innerHTML = `${demoBadge}${keyBadge}`;
       }
     }
