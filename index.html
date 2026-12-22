@@ -2090,6 +2090,8 @@
       }
     }
 
+    function isCodeCreationRequest(text) { const v=String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); return /\b(code|coding|lap trinh|viet code|viet app|website|html|css|javascript|typescript|python|api|backend|frontend|phan mem|ung dung|project|du an)\b/.test(v); }
+
     function isImageCreationRequest(text) {
       const value = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const hasAction = /\b(tao|ve|thiet ke|generate|draw|create|make|render|illustrate)\b/.test(value);
