@@ -8,7 +8,8 @@ const SHELL_FILES = [
   "./manifest.webmanifest",
   "./offline.html",
   "./icons/app-icon.svg",
-  "./local-ai/bridge.js"
+  "./local-ai/bridge.js",
+  "./local-ai/webgpu-adapter.js"
 ];
 const OPTIONAL_CDN = [
   "https://cdn.tailwindcss.com",
