@@ -2124,6 +2124,41 @@
       const hasImage = /\b(anh|hinh|tranh|image|picture|poster|logo|illustration)\b/.test(value);
       return hasAction && (hasImage || /\b(ve|draw|illustrate)\b/.test(value));
     }
+    function isPresentationRequest(text) {
+      const v=String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      return /\b(powerpoint|power point|pptx|slide|slides|trinh chieu|bai thuyet trinh|thuyet trinh|presentation|deck)\b/.test(v);
+    }
+    function parsePresentationArtifact(raw) {
+      const source=String(raw||'').trim(), fenced=source.match(/\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60/i);
+      for(const candidate of [source,fenced?.[1]].filter(Boolean)){try{const d=JSON.parse(candidate);if(Array.isArray(d.slides)&&d.slides.length)return d;}catch(_){}}
+      return null;
+    }
+    async function exportPresentationPptx(deck) {
+      if(!deck?.slides?.length) throw new Error('Bản trình chiếu chưa có slide hợp lệ.');
+      await studioLoadScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');
+      const pptx=new pptxgen(); pptx.layout='LAYOUT_WIDE'; pptx.author='AI Team Studio'; pptx.title=deck.title||'AI Presentation';
+      pptx.theme={headFontFace:'Aptos Display',bodyFontFace:'Aptos',lang:'vi-VN'};
+      const C={navy:'14213D',blue:'2563EB',ink:'172033',muted:'64748B',white:'FFFFFF',cyan:'06B6D4'};
+      deck.slides.forEach((item,index)=>{
+        const slide=pptx.addSlide(), cover=index===0, title=String(item.title||('Slide '+(index+1)));
+        slide.background={color:cover?C.navy:C.white};
+        if(cover){
+          slide.addShape(pptx.ShapeType.rect,{x:0,y:6.95,w:13.333,h:.55,line:{color:C.cyan,transparency:100},fill:{color:C.cyan}});
+          slide.addText(title,{x:.8,y:1.45,w:11.7,h:2.1,fontFace:'Aptos Display',fontSize:32,bold:true,color:C.white,fit:'shrink',margin:.04});
+          if(item.subtitle||deck.subtitle)slide.addText(String(item.subtitle||deck.subtitle),{x:.85,y:3.8,w:10.8,h:1,fontSize:19,color:'BFDBFE',fit:'shrink',margin:.04});
+        } else {
+          slide.addText(title,{x:.65,y:.38,w:12,h:.65,fontFace:'Aptos Display',fontSize:25,bold:true,color:C.ink,fit:'shrink',margin:.03});
+          slide.addShape(pptx.ShapeType.line,{x:.68,y:1.15,w:11.95,h:0,line:{color:C.blue,width:1.8}});
+          const bullets=(Array.isArray(item.bullets)?item.bullets:[]).map(b=>({text:String(b),options:{bullet:{indent:18},hanging:4,breakLine:true,paraSpaceAfterPt:13}}));
+          if(bullets.length)slide.addText(bullets,{x:.95,y:1.48,w:11.25,h:5.1,fontFace:'Aptos',fontSize:18,color:C.ink,fit:'shrink',valign:'mid',margin:.08});
+          if(item.visualHint)slide.addText('Gợi ý minh họa: '+String(item.visualHint),{x:.8,y:6.82,w:11.7,h:.3,fontSize:9,color:C.muted,italic:true,fit:'shrink'});
+        }
+        slide.addText(String(index+1).padStart(2,'0'),{x:12.35,y:7.08,w:.45,h:.2,fontSize:9,color:cover?C.navy:C.muted,align:'right',margin:0});
+        if(item.notes)slide.addNotes(String(item.notes));
+      });
+      await pptx.writeFile({fileName:(String(deck.title||'AI-Presentation').replace(/[^\w\- ]/g,'').trim().replace(/\s+/g,'-')||'AI-Presentation')+'.pptx'});
+      return deck.slides.length;
+    }
 
     async function runMultiAgentFlow(userPrompt, imageAttachments = []) {
       const chat = getCurrentChat();
@@ -2147,14 +2182,16 @@
       renderMessages();
 
       const wantsImage = isImageCreationRequest(userPrompt);
+      const wantsPresentation = isPresentationRequest(userPrompt);
       const wantsCode = isCodeCreationRequest(userPrompt);
       const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('\n');
       const imagePlanRule = wantsImage
         ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON. Mỗi Worker chỉ tạo đúng một ảnh; Đầu lĩnh sẽ tự tạo thêm một ảnh độc lập khi tổng hợp.`
         : '';
-      const codePlanRule = wantsCode ? '\nDỰ ÁN CHUNG: Giao việc cho TẤT CẢ ' + workers.length + ' thành viên. Workspace là nguồn sự thật chung; giữ nguyên stack, kiến trúc, quy ước và API hiện có. Lead phân quyền sở hữu theo tệp/module; Tester kiểm thử độc lập, Reviewer tìm lỗi/bảo mật. Không tạo ứng dụng riêng hoặc phiên bản cạnh tranh.' : '';
+      const presentationPlanRule = wantsPresentation ? '\nPOWERPOINT: Đây là bài trình chiếu, KHÔNG phải yêu cầu tạo ảnh hay viết ứng dụng. Chia nội dung thành các phần slide rõ ràng; ưu tiên chính xác, mạch lạc, không trùng ý, mỗi slide ít chữ. Bàn giao nội dung slide và ghi chú thuyết trình.' : '';
+      const codePlanRule = wantsCode ? '\nDỰ ÁN CHUNG: Giao việc cho TẤT CẢ ' + workers.length + ' thành viên. Workspace là nguồn sự thật chung; giữ nguyên stack, kiến trúc, quy ước và API hiện có. Lead phân quyền theo tệp/module; Tester kiểm thử độc lập, Reviewer tìm lỗi/bảo mật. Không tạo ứng dụng riêng hoặc phiên bản cạnh tranh.' : '';
       const workspaceContext = wantsCode ? `\n\nWORKSPACE CHUNG:\nTên: ${state.workspace?.name || 'Dự án mới'}\nStack: ${state.workspace?.stack || '(Lead chọn)'}\nMô tả: ${state.workspace?.brief || '(chưa có)'}\nTệp hiện tại:\n${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---\n${String(f.content || '').slice(0,7000)}`).join('\n\n') || '(chưa có tệp)'}` : '';
-      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"${workspaceContext}\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chia việc cụ thể cho ${wantsCode ? 'TẤT CẢ' : 'tối đa'} ${wantsCode ? workers.length : Math.min(workers.length, 6)} thành viên. Mỗi module/tệp có người phụ trách rõ ràng.${imagePlanRule}${codePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Việc cụ thể và phạm vi tệp"}].`;
+      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"${workspaceContext}\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chia việc cụ thể cho ${wantsCode ? 'TẤT CẢ' : 'tối đa'} ${wantsCode ? workers.length : Math.min(workers.length, 6)} thành viên. Mỗi module/tệp có người phụ trách rõ ràng.${imagePlanRule}${presentationPlanRule}${codePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Việc cụ thể và phạm vi tệp"}].`;
 
       let tasks = [];
       try {
@@ -2177,13 +2214,13 @@
           task: `Thực hiện phần ${w.role} cho yêu cầu trên.`
         }));
       }
-      if (wantsImage || wantsCode) {
+      if (wantsImage || wantsCode || wantsPresentation) {
         tasks = workers.map(w => {
           const planned = tasks.find(t => t && t.assignee === w.name);
           return {
             assignee: w.name,
             task: (planned && planned.task ? planned.task : `Thực hiện phần ${w.role} cho yêu cầu trên.`) +
-              (wantsImage ? `\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng một ảnh SVG độc lập, không ghép ảnh. Vai trò: ${w.name} — ${w.role}.` : '\nNHIỆM VỤ CODE: Chỉ bàn giao phần tương thích với codebase chung; ghi rõ file, patch, interface/phụ thuộc và test. Không tạo ứng dụng riêng hoặc viết lại toàn bộ dự án.')
+              (wantsImage ? `\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng một ảnh SVG độc lập, không ghép ảnh. Vai trò: ${w.name} — ${w.role}.` : wantsPresentation ? '\nNHIỆM VỤ POWERPOINT: Chỉ soạn nội dung slide, không tạo SVG/ảnh, không in mã nguồn. Bàn giao luận điểm, ví dụ, dữ kiện được cung cấp và speaker notes.' : '\nNHIỆM VỤ CODE: Chỉ bàn giao phần tương thích với codebase chung; ghi rõ file, patch, interface/phụ thuộc và test. Không tạo ứng dụng riêng hoặc viết lại toàn bộ dự án.')
           };
         });
       }
@@ -2209,7 +2246,7 @@
           const res = await runAgentWithTools({
             keyId: workerObj.keyId,
             model: workerObj.model,
-            messages: [{ role: 'user', content: `YÊU CẦU GỐC:\n${userPrompt}\n\nWORKSPACE HIỆN TẠI:\nStack: ${state.workspace?.stack || '(theo Lead)'}\nMô tả: ${state.workspace?.brief || '(chưa có)'}\nTệp:\n${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---\n${String(f.content || '').slice(0,7000)}`).join('\n\n') || '(dự án mới)'}\n\nNHIỆM VỤ (${workerObj.name} — ${workerObj.role}):\n${t.task}\n\n${wantsCode ? 'BÀN GIAO BẮT BUỘC: JSON hợp lệ duy nhất dạng {"summary":"...","files":[{"path":"relative/file.ext","content":"FULL file content"}],"tests":["..."],"risks":["..."]}. Chỉ sửa tệp thuộc phạm vi; nội dung tệp phải đầy đủ, không placeholder, không dùng dấu ba chấm. Nếu không có thay đổi, files: []. Không nói đã chạy test nếu chưa chạy.' : 'Tập trung đúng phần việc, báo cáo kết quả rõ ràng.'}`, attachments: imageAttachments }],
+            messages: [{ role: 'user', content: `YÊU CẦU GỐC:\n${userPrompt}\n\nWORKSPACE HIỆN TẠI:\nStack: ${state.workspace?.stack || '(theo Lead)'}\nMô tả: ${state.workspace?.brief || '(chưa có)'}\nTệp:\n${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---\n${String(f.content || '').slice(0,7000)}`).join('\n\n') || '(dự án mới)'}\n\nNHIỆM VỤ (${workerObj.name} — ${workerObj.role}):\n${t.task}\n\n${wantsCode ? 'BÀN GIAO BẮT BUỘC: JSON hợp lệ duy nhất dạng {"summary":"...","files":[{"path":"relative/file.ext","content":"FULL file content"}],"tests":["..."],"risks":["..."]}. Chỉ sửa tệp thuộc phạm vi; nội dung tệp phải đầy đủ, không placeholder, không dùng dấu ba chấm. Nếu không có thay đổi, files: []. Không nói đã chạy test nếu chưa chạy.' : wantsPresentation ? 'BÀN GIAO POWERPOINT: JSON hợp lệ dạng {"slides":[{"title":"...","bullets":["..."],"notes":"...","visualHint":"..."}]}. Nội dung rõ ràng, không lặp, chính xác; không tạo SVG, không trả mã SVG, không dùng ảnh giả.' : 'Tập trung đúng phần việc, báo cáo kết quả rõ ràng.'}`, attachments: imageAttachments }],
             systemPrompt: `Bạn là ${workerObj.name}, chuyên trách: ${workerObj.role}.${wantsImage ? ' BẮT BUỘC: Gọi image.create_svg và tạo đúng một ảnh SVG riêng.' : wantsCode ? ' Bạn là kỹ sư trong cùng một codebase. Giữ nguyên hợp đồng API, stack và style hiện có. Ưu tiên đúng, an toàn, kiểm thử được; không tạo ứng dụng riêng.' : ''}`,
             forceImage: wantsImage, agentName: workerObj.name, agentRole: workerObj.role, userPrompt,
             signal: activeAbortController.signal
