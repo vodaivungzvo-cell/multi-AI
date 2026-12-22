@@ -66,6 +66,12 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Stamp APK version into app bundle
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          printf '{"releaseType":"APK","apkVersion":"APK 1.0.%s","otaVersion":"OTA chưa phát hành","otaSemver":""}\n' "$BUILD_NUMBER" > release-info.json
+
       - name: Stage web app and OTA updater
         run: npm run prepare:web
 
@@ -74,6 +80,7 @@ jobs:
           npx cap add android
           npx cap sync android
           node scripts/apply-android-branding.mjs
+          node scripts/install-local-ota-bridge.mjs
 
       - name: Configure target ABI
         env:
@@ -163,7 +170,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-build-${{ github.run_number }}
-          name: Multi-AI Android build ${{ github.run_number }}
+          name: Multi-AI APK 1.0.${{ github.run_number }}
           prerelease: true
           generate_release_notes: true
           files: release-assets/*
