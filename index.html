@@ -2053,9 +2053,9 @@
 
     function isImageCreationRequest(text) {
       const value = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const hasAction = /\b(tao|ve|thiet ke|generate|draw|create|make|render)\b/.test(value);
-      const hasImage = /\b(anh|hinh|image|picture|poster|logo|illustration)\b/.test(value);
-      return hasAction && hasImage;
+      const hasAction = /\b(tao|ve|thiet ke|generate|draw|create|make|render|illustrate)\b/.test(value);
+      const hasImage = /\b(anh|hinh|tranh|image|picture|poster|logo|illustration)\b/.test(value);
+      return hasAction && (hasImage || /\b(ve|draw|illustrate)\b/.test(value));
     }
 
     async function runMultiAgentFlow(userPrompt, imageAttachments = []) {
@@ -2080,11 +2080,11 @@
       renderMessages();
 
       const wantsImage = isImageCreationRequest(userPrompt);
-      const workerDesc = workers.map(w => `- \${w.name}: \${w.role}`).join('\n');
+      const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('\n');
       const imagePlanRule = wantsImage
-        ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ \${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON.`
+        ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON.`
         : '';
-      const planPrompt = `Yêu cầu người dùng:\n"\${userPrompt}"\n\nDanh sách thành viên:\n\${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa \${Math.min(workers.length, 6)} người) và chia công việc cụ thể.\${imagePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
+      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể.${imagePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
 
       let tasks = [];
       try {
