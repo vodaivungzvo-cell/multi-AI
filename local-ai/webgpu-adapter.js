@@ -3,8 +3,10 @@
   'use strict';
 
   const PROTOCOL_VERSION = 1;
-  const DEFAULT_MODEL = 'Qwen2-0.5B-Instruct-q4f16_1-MLC';
-  const MAX_OUTPUT_TOKENS = 256;
+  const DEVICE_RAM = Number(global.navigator && global.navigator.deviceMemory || 0);
+  const LOW_MEMORY_MODE = (DEVICE_RAM > 0 && DEVICE_RAM <= 4) || global.localStorage.getItem('multi-ai-low-memory-mode') === '1';
+  const DEFAULT_MODEL = LOW_MEMORY_MODE ? 'SmolLM2-360M-Instruct-q4f16_1-MLC' : 'Qwen2-0.5B-Instruct-q4f16_1-MLC';
+  const MAX_OUTPUT_TOKENS = LOW_MEMORY_MODE ? 96 : 160;
   const MODEL_PREF_KEY = 'multi-ai-local-model-v1';
   const CUSTOM_MODELS_KEY = 'multi-ai-local-custom-models-v1';
   const SUPPORTED_MODELS = new Set([
@@ -52,7 +54,7 @@
       webgpuAvailable: !!(global.navigator && global.navigator.gpu),
       progress,
       lastError,
-      warning: 'Cần trình duyệt hỗ trợ WebGPU và đủ bộ nhớ. Lần tải đầu cần Internet.'
+      warning: LOW_MEMORY_MODE ? 'Chế độ tiết kiệm RAM đang bật: model nhỏ, ngữ cảnh ngắn, chỉ xử lý một yêu cầu mỗi lần.' : 'Cần trình duyệt hỗ trợ WebGPU và đủ bộ nhớ. Lần tải đầu cần Internet.'
     };
   }
 
@@ -131,6 +133,12 @@
         if (!SUPPORTED_MODELS.has(requestedModel) && !customRecord) {
           throw new Error('Model ngoài chưa được nhập cấu hình MLC/WebLLM.');
         }
+        if (Array.isArray(registry)) {
+          const selectedRecord = registry.find(item => item.model_id === requestedModel);
+          if (selectedRecord && LOW_MEMORY_MODE) {
+            selectedRecord.overrides = { ...(selectedRecord.overrides || {}), context_window_size: 1024 };
+          }
+        }
         if (Array.isArray(registry) && !registry.some(item => item.model_id === requestedModel)) {
           throw new Error('Model ID không có trong registry WebLLM hiện tại. Hãy kiểm tra phiên bản hoặc cấu hình model.');
         }
@@ -200,7 +208,7 @@
         return { ok: false, code: 'INVALID_MESSAGE', message: 'Vai trò hoặc nội dung tin nhắn không hợp lệ.' };
       }
       totalChars += item.content.length;
-      if (item.content.length > 6000 || totalChars > 10000) {
+      if (item.content.length > (LOW_MEMORY_MODE ? 2400 : 4000) || totalChars > (LOW_MEMORY_MODE ? 4200 : 7000)) {
         return { ok: false, code: 'PROMPT_TOO_LARGE', message: 'Nội dung quá dài với cấu hình Local AI tốc độ cao. Hãy rút gọn lịch sử hoặc dùng mô hình lớn hơn.' };
       }
       safeMessages.push({ role: item.role, content: item.content });
@@ -210,7 +218,7 @@
       return { ok: false, code: 'INFERENCE_BUSY', message: 'AI Local đang xử lý yêu cầu trước đó. Vui lòng chờ một chút.' };
     }
 
-    const requestedTokens = Number(request.maxTokens || 96);
+    const requestedTokens = Number(request.maxTokens || (LOW_MEMORY_MODE ? 64 : 96));
     const maxTokens = Math.max(32, Math.min(MAX_OUTPUT_TOKENS,
       Number.isFinite(requestedTokens) ? requestedTokens : 96));
 
