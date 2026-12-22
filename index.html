@@ -392,7 +392,7 @@
       </div>
 
       <!-- Tabs trong Settings -->
-      <div class="px-4 pt-2.5 flex gap-2 border-b border-border shrink-0">
+      <div class="px-4 pt-2.5 flex gap-2 border-b border-border shrink-0 overflow-x-auto whitespace-nowrap">
         <button id="stab-keys" onclick="switchSettingsTab('keys')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-indigo-500 text-indigo-400">API Keys (<span id="key-count-tab">0</span>)</button>
         <button id="stab-model" onclick="switchSettingsTab('model')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-transparent text-zinc-400">Model & Đơn</button>
         <button id="stab-adv" onclick="switchSettingsTab('adv')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-transparent text-zinc-400">Nâng cao</button>
@@ -2044,7 +2044,7 @@
         'Chỉ sử dụng các công cụ đã được ứng dụng cung cấp và cho phép. Nếu không có công cụ phù hợp, hãy nói rõ thay vì tự bịa kết quả.',
         profileInstructions ? 'CHỈ DẪN RIÊNG CỦA CHỦ SỞ HỮU:\n' + profileInstructions : ''
       ].filter(Boolean).join('\n\n');
-      const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-12)
+      let localRenderTimer = null;\n      let pendingLocalText = '';\n      const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-12)
         .filter(m => m.id !== assistant.id && (m.role === 'user' || m.role === 'assistant'))
         .map(m => ({
           role: m.role,
@@ -2058,14 +2058,22 @@
           temperature: window.MultiAI?.localPreferences?.temperature ?? 0.35,
           signal: activeAbortController.signal,
           onToken: (_token, fullText) => {
-            assistant.content = fullText;
-            renderMessages();
+            pendingLocalText = fullText;
+            if (!localRenderTimer) {
+              localRenderTimer = setTimeout(() => {
+                assistant.content = pendingLocalText;
+                renderMessages();
+                localRenderTimer = null;
+              }, 120);
+            }
           }
         });
         assistant.content = result.ok ? (result.content || '(Mô hình không trả về nội dung.)') : ('Không thể xử lý: ' + (result.message || result.code));
       } catch (error) {
         assistant.content = 'Lỗi AI Local: ' + String(error.message || error);
       } finally {
+        if (localRenderTimer) clearTimeout(localRenderTimer);
+        localRenderTimer = null;
         activeAbortController = null;
         setGeneratingUI(false);
         saveState();
