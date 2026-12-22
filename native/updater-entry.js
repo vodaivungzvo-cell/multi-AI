@@ -50,7 +50,11 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
         if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) throw new Error('Phiên bản OTA không đúng định dạng.');
         if (!/^https:\/\/github\.com\/vodaivungzvo-cell\/multi-AI\/releases(?:\/.*)?$/i.test(downloadPage)) throw new Error('Đường dẫn tải APK không hợp lệ.');
         let nativeVersion = '';
-        try { const current = await CapacitorUpdater.current(); nativeVersion = String(current?.bundle?.version || ''); } catch (_) {}
+        try {
+          const current = await CapacitorUpdater.current();
+          const candidate = String(current?.bundle?.version || '');
+          nativeVersion = /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(candidate) ? candidate : '';
+        } catch (_) {}
         const appliedVersion = localStorage.getItem(VERSION_KEY) || '';
         state.currentVersion = nativeVersion || appliedVersion || 'Bản tích hợp';
         state.downloadPage = downloadPage; state.availableVersion = version; pendingAssetUrl = downloadUrl;
