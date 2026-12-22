@@ -1808,6 +1808,450 @@
       }
     }
 
+
+    const AGENT_TOOL_SYSTEM_PROMPT = [
+      'Bạn có quyền gọi công cụ nội bộ của ứng dụng, không cần API tạo ảnh bên ngoài.',
+      'Công cụ hiện có: image.create_svg({title, svg}).',
+      'Khi nhiệm vụ cần hình minh họa, poster, sơ đồ, biểu đồ hoặc ảnh vector, hãy chủ động gọi công cụ.',
+      'Gọi bằng đúng định dạng duy nhất sau, không đặt trong code fence:',
+      '<tool_call>{"name":"image.create_svg","arguments":{"title":"Tên ảnh","svg":"<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"1024\\" height=\\"1024\\" viewBox=\\"0 0 1024 1024\\">...</svg>"}}</tool_call>',
+      'SVG phải tự chứa, có bố cục hoàn chỉnh, màu sắc, chữ dễ đọc và nền phù hợp. Không dùng URL, ảnh bên ngoài, script, foreignObject hoặc mã JavaScript.',
+      'Nếu không cần tạo ảnh, hãy trả lời bình thường. Mỗi lượt chỉ gọi tối đa một ảnh.',
+      'Sau khi công cụ chạy, hãy giải thích ngắn gọn kết quả; không in lại toàn bộ mã SVG.'
+    ].join('\n');
+
+    function sanitizeAgentSvg(source) {
+      let raw = String(source || '').trim();
+      const fence = String.fromCharCode(96).repeat(3);
+      raw = raw.replace(new RegExp('^' + fence + '(?:svg|xml)?\\s*', 'i'), '')
+               .replace(new RegExp('\\s*' + fence + '
+      const chat = getCurrentChat();
+      const placeholder = {
+        id: uid('msg'),
+        role: 'assistant',
+        senderName: settings.singleModel || 'AI',
+        model: settings.singleModel,
+        content: '',
+        loading: true
+      };
+      chat.messages.push(placeholder);
+      renderMessages();
+
+      const history = chat.messages
+        .filter(m => (m.role === 'user' || m.role === 'assistant') && !m.loading && m.type !== 'task-board')
+        .slice(-12)
+        .map(m => ({ role: m.role, content: m.modelContent || m.content, attachments: m.role === 'user' ? (m.attachments || []).filter(a => a.isImage) : [] }));
+
+      try {
+        const res = await runAgentWithTools({
+          keyId: settings.singleKeyId,
+          model: settings.singleModel,
+          messages: history,
+          systemPrompt: settings.systemPrompt,
+          signal: activeAbortController.signal
+        });
+        placeholder.loading = false;
+        placeholder.content = res.text;
+        placeholder.generatedImages = res.generatedImages || [];
+        placeholder.tokens = res.tokens;
+        placeholder.durationMs = res.durationMs;
+        placeholder.model = res.model;
+      } catch (err) {
+        placeholder.loading = false;
+        placeholder.isError = true;
+        placeholder.content = `**Lỗi gọi API:** ${err.message}`;
+      }
+    }
+
+    async function runMultiAgentFlow(userPrompt, imageAttachments = []) {
+      const chat = getCurrentChat();
+      const workers = teamConfig.workers;
+      if (!workers.length) {
+        showToast('Đội hình chưa có thành viên! Chuyển sang chạy Đầu lĩnh.');
+        await runSingleFlow();
+        return;
+      }
+
+      // 1. Tạo thẻ tóm gọn quá trình (mặc định thu gọn)
+      const procMsg = {
+        id: uid('proc'),
+        role: 'assistant',
+        type: 'process-summary',
+        title: `👑 ${teamConfig.lead.name} đang lên kế hoạch...`,
+        finished: false,
+        steps: []
+      };
+      chat.messages.push(procMsg);
+      renderMessages();
+
+      const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('\n');
+      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể. TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
+
+      let tasks = [];
+      try {
+        const planRes = await callLLMWithRetry({
+          keyId: teamConfig.lead.keyId,
+          model: teamConfig.lead.model,
+          messages: [{ role: 'user', content: planPrompt, attachments: imageAttachments }],
+          systemPrompt: teamConfig.lead.role,
+          signal: activeAbortController.signal
+        });
+        const match = planRes.text.match(/\[[\s\S]*\]/);
+        if (match) tasks = JSON.parse(match[0]);
+      } catch (e) {
+        if (e.name === 'AbortError') throw e;
+      }
+
+      if (!Array.isArray(tasks) || !tasks.length) {
+        tasks = workers.slice(0, Math.min(3, workers.length)).map(w => ({
+          assignee: w.name,
+          task: `Thực hiện phần ${w.role} cho yêu cầu trên.`
+        }));
+      }
+
+      procMsg.steps = tasks.map(t => ({ name: t.assignee, task: t.task, status: 'pending', summary: t.task }));
+      procMsg.title = `⚙️ Đang xử lý đội hình (0/${tasks.length})...`;
+      renderMessages();
+
+      // 2. Chạy các thành viên theo Semaphore concurrency (ẩn chi tiết vào trong Accordion)
+      const results = new Array(tasks.length).fill('');
+      const limit = Math.max(1, Math.min(5, Number(settings.concurrency) || 2));
+      let cursor = 0;
+      let doneCount = 0;
+
+      async function runOne(idx) {
+        const t = tasks[idx];
+        const step = procMsg.steps[idx];
+        step.status = 'running';
+        const workerObj = workers.find(w => w.name === t.assignee) || workers[idx % workers.length];
+        renderMessages();
+
+        try {
+          const res = await callLLMWithRetry({
+            keyId: workerObj.keyId,
+            model: workerObj.model,
+            messages: [{ role: 'user', content: `Yêu cầu tổng:\n${userPrompt}\n\nNhiệm vụ của bạn (${workerObj.name} - ${workerObj.role}):\n${t.task}\n\nHãy trả lời ngắn gọn, tập trung đúng phần việc của mình.`, attachments: imageAttachments }],
+            systemPrompt: `Bạn là ${workerObj.name}, chuyên trách: ${workerObj.role}.`,
+            signal: activeAbortController.signal
+          });
+          step.status = 'done';
+          step.summary = res.text;
+          results[idx] = `### ${workerObj.name} (${workerObj.role})\n${res.text}`;
+        } catch (err) {
+          if (err.name === 'AbortError') throw err;
+          step.status = 'error';
+          step.summary = `Lỗi: ${err.message}`;
+        }
+        doneCount++;
+        procMsg.title = `⚙️ Đang xử lý đội hình (${doneCount}/${tasks.length})...`;
+        renderMessages();
+      }
+
+      const runners = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
+        while (cursor < tasks.length) {
+          const idx = cursor++;
+          await runOne(idx);
+        }
+      });
+      await Promise.all(runners);
+
+      // 3. Đầu lĩnh tổng hợp kết quả cuối cùng (chỉ hiện ra khi bắt đầu tổng hợp/xong)
+      procMsg.title = `👑 ${teamConfig.lead.name} đang tổng hợp kết quả cuối...`;
+      renderMessages();
+
+      const finalMsg = {
+        id: uid('msg'),
+        role: 'assistant',
+        badgeType: 'lead',
+        senderName: teamConfig.lead.name,
+        senderRole: 'Kết quả cuối cùng',
+        model: teamConfig.lead.model,
+        content: '',
+        loading: true
+      };
+      chat.messages.push(finalMsg);
+      renderMessages();
+
+      try {
+        const synthRes = await callLLMWithRetry({
+          keyId: teamConfig.lead.keyId,
+          model: teamConfig.lead.model,
+          messages: [{
+            role: 'user',
+            content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\n\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.`, attachments: imageAttachments
+          }],
+          systemPrompt: 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm.',
+          signal: activeAbortController.signal
+        });
+        procMsg.finished = true;
+        procMsg.title = `Hoàn tất đội hình (${tasks.length} thành viên + ${teamConfig.lead.name})`;
+        finalMsg.loading = false;
+        finalMsg.content = synthRes.text;
+        finalMsg.tokens = synthRes.tokens;
+        finalMsg.durationMs = synthRes.durationMs;
+        finalMsg.model = synthRes.model;
+      } catch (err) {
+        procMsg.finished = true;
+        procMsg.title = `Lỗi tổng hợp từ ${teamConfig.lead.name}`;
+        finalMsg.loading = false;
+        finalMsg.isError = true;
+        const workerReport = procMsg.steps.map(step => `### ${step.name} — ${step.status === 'done' ? 'Hoàn thành' : 'Không hoàn thành'}\n${step.summary || step.task || ''}`).join('\n\n');
+        finalMsg.content = `**Đầu lĩnh không thể tổng hợp kết quả:** ${err.message}\n\nCác kết quả thành viên vẫn được giữ lại bên dưới để bạn không mất dữ liệu:\n\n${workerReport || '(Chưa có thành viên nào trả kết quả.)'}`;
+      }
+    }
+
+    /*************************************************************
+     * 11. KHỞI TẠO ỨNG DỤNG
+     *************************************************************/
+    /*************************************************************
+     * AI CREATIVE STUDIO — IMAGE / VIDEO / TTS / FILE EXPORT
+     *************************************************************/
+    let studioVideoTimer = null;
+    function openStudio() {
+      document.getElementById('studio-modal').classList.add('open');
+      const u = document.getElementById('studio-worker-url');
+      if (u) u.value = settings.studioWorkerUrl || ''; const t=document.getElementById('studio-worker-token'); if(t) t.value=settings.studioWorkerToken||'';
+      switchStudioTab('image');
+    }
+    function closeStudio() {
+      document.getElementById('studio-modal').classList.remove('open');
+      if (studioVideoTimer) { clearTimeout(studioVideoTimer); studioVideoTimer = null; }
+    }
+    function switchStudioTab(tab) {
+      document.querySelectorAll('.studio-pane').forEach(x => x.classList.add('hidden'));
+      document.querySelectorAll('.studio-tab').forEach(x => { x.classList.remove('bg-fuchsia-600','text-white'); x.classList.add('bg-zinc-800','text-zinc-300'); });
+      document.getElementById('studio-pane-'+tab).classList.remove('hidden');
+      const b=document.getElementById('studio-tab-'+tab); b.classList.remove('bg-zinc-800','text-zinc-300'); b.classList.add('bg-fuchsia-600','text-white');
+    }
+    function saveStudioConfig() {
+      settings.studioWorkerUrl = document.getElementById('studio-worker-url').value.trim().replace(/\/+$/,'');
+      settings.studioWorkerToken = document.getElementById('studio-worker-token').value.trim();
+      saveState(); showToast('Đã lưu cấu hình Studio.');
+    }
+    function studioGetGeminiKey() {
+      const list=(settings.apiKeys||[]).filter(k=>k && k.provider==='gemini' && k.apiKey && k.apiKey.trim());
+      if(!list.length) throw new Error('Chưa có Gemini API Key. Vào Cài đặt → API Keys để thêm key.');
+      const selected=list.find(k=>k.id===settings.singleKeyId) || list[0];
+      return {key:selected.apiKey.trim(),base:(selected.baseUrl||'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/,'')};
+    }
+    async function studioRequest(path, payload, keyInfo) {
+      const worker=(settings.studioWorkerUrl||'').trim();
+      if(worker) {
+        const res=await fetch(worker+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(settings.studioWorkerToken||'')},body:JSON.stringify(payload)});
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok) throw new Error(data.error||('Worker HTTP '+res.status));
+        return data;
+      }
+      const {key,base}=keyInfo||studioGetGeminiKey();
+      const url=base+'/models/'+encodeURIComponent(payload.model)+':'+payload.action+'?key='+encodeURIComponent(key);
+      const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload.body||{})});
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error(data.error?.message||('Gemini HTTP '+res.status));
+      return data;
+    }
+    function studioDataUrl(mime,b64){return 'data:'+(mime||'application/octet-stream')+';base64,'+b64;}
+    function studioSaveDataUrl(dataUrl,name) {
+      const a=document.createElement('a'); a.href=dataUrl; a.download=name; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();
+    }
+    async function studioGenerateImage() {
+      const prompt=document.getElementById('studio-image-prompt').value.trim(); if(!prompt){showToast('Hãy nhập mô tả ảnh.');return;}
+      const status=document.getElementById('studio-image-status'), out=document.getElementById('studio-image-result');
+      status.textContent='Đang gửi yêu cầu tạo ảnh...'; out.innerHTML='';
+      try {
+        const model=document.getElementById('studio-image-model').value, ratio=document.getElementById('studio-image-ratio').value;
+        const data=await studioRequest('/api/image',{model,prompt,aspectRatio:ratio,action:'generateContent',body:{contents:[{parts:[{text:prompt+'\nAspect ratio: '+ratio}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}}});
+        const parts=data.candidates?.[0]?.content?.parts||data.images||[];
+        const imagePart=parts.find(p=>p.inlineData?.data)||parts.find(p=>p.data);
+        if(!imagePart) throw new Error('API không trả về dữ liệu ảnh. Kiểm tra model và quyền truy cập.');
+        const mime=imagePart.inlineData?.mimeType||imagePart.mimeType||'image/png', b64=imagePart.inlineData?.data||imagePart.data;
+        const url=studioDataUrl(mime,b64);
+        out.innerHTML='<img class="w-full rounded-xl border border-border" alt="Ảnh AI tạo" src="'+url+'"><button id="studio-image-download" class="px-4 py-2 rounded-xl bg-emerald-600 text-xs font-bold">Tải ảnh</button>';
+        document.getElementById('studio-image-download').onclick=()=>studioSaveDataUrl(url,'ai-image-'+Date.now()+'.png');
+        status.textContent='Đã tạo ảnh thành công.';
+      } catch(e){status.textContent='Lỗi: '+e.message;showToast('Không thể tạo ảnh.');}
+    }
+    async function studioGenerateVideo() {
+      const prompt=document.getElementById('studio-video-prompt').value.trim(); if(!prompt){showToast('Hãy nhập mô tả video.');return;}
+      const status=document.getElementById('studio-video-status'), out=document.getElementById('studio-video-result');
+      status.textContent='Đang khởi tạo tác vụ video...'; out.innerHTML='';
+      try {
+        const model=document.getElementById('studio-video-model').value, ratio=document.getElementById('studio-video-ratio').value;
+        const worker=(settings.studioWorkerUrl||'').trim();
+        let operation;
+        if(worker) {
+          const r=await fetch(worker+'/api/video',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(settings.studioWorkerToken||'')},body:JSON.stringify({model,prompt,aspectRatio:ratio})});
+          const d=await r.json(); if(!r.ok) throw new Error(d.error||'Worker video error'); operation=d.name||d.operationName;
+        } else {
+          const {key,base}=studioGetGeminiKey();
+          const r=await fetch(base+'/models/'+encodeURIComponent(model)+':predictLongRunning?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instances:[{prompt}],parameters:{aspectRatio:ratio}})});
+          const d=await r.json(); if(!r.ok) throw new Error(d.error?.message||'Veo HTTP '+r.status); operation=d.name;
+        }
+        if(!operation) throw new Error('Nhà cung cấp không trả operation ID.');
+        status.textContent='Đã gửi tác vụ. Đang chờ video hoàn tất...';
+        studioPollVideo(operation,0);
+      } catch(e){status.textContent='Lỗi: '+e.message;}
+    }
+    async function studioPollVideo(operation,attempt) {
+      const status=document.getElementById('studio-video-status'), out=document.getElementById('studio-video-result');
+      if(attempt>90){status.textContent='Đã chờ quá lâu. Hãy thử kiểm tra lại sau.';return;}
+      try {
+        const worker=(settings.studioWorkerUrl||'').trim(); let d;
+        if(worker){const r=await fetch(worker+'/api/video/status?name='+encodeURIComponent(operation),{headers:{'Authorization':'Bearer '+(settings.studioWorkerToken||'')}});d=await r.json();if(!r.ok)throw new Error(d.error||'Status error');}
+        else {const {key,base}=studioGetGeminiKey();const r=await fetch(base+'/'+operation+'?key='+encodeURIComponent(key));d=await r.json();if(!r.ok)throw new Error(d.error?.message||'Polling HTTP '+r.status);}
+        if(d.done){
+          if(d.error) throw new Error(d.error.message||JSON.stringify(d.error));
+          const video=d.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri||d.response?.generatedVideos?.[0]?.video?.uri||d.videoUrl;
+          if(!video) throw new Error('Tác vụ hoàn tất nhưng không tìm thấy URL video trong phản hồi.');
+          let finalUrl=video;
+          if(worker){const vr=await fetch(video,{headers:{'Authorization':'Bearer '+(settings.studioWorkerToken||'')}});if(!vr.ok)throw new Error('Không tải được video: HTTP '+vr.status);finalUrl=URL.createObjectURL(await vr.blob());}else{const {key}=studioGetGeminiKey();finalUrl=video+(video.includes('?')?'&':'?')+'key='+encodeURIComponent(key);}
+          out.innerHTML='<video controls playsinline class="w-full rounded-xl border border-border" src="'+finalUrl+'"></video><a class="inline-block mt-2 px-4 py-2 rounded-xl bg-emerald-600 text-xs font-bold" href="'+finalUrl+'" target="_blank" rel="noopener">Mở / tải video</a>';
+          status.textContent='Video đã hoàn tất.';return;
+        }
+        status.textContent='Đang xử lý video... ('+(attempt+1)+')';
+        studioVideoTimer=setTimeout(()=>studioPollVideo(operation,attempt+1),10000);
+      } catch(e){status.textContent='Lỗi khi kiểm tra video: '+e.message;}
+    }
+    function studioBytesToWav(base64,sampleRate=24000) {
+      const bin=atob(base64), pcm=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)pcm[i]=bin.charCodeAt(i);
+      const buffer=new ArrayBuffer(44+pcm.length), view=new DataView(buffer);
+      const write=(o,t)=>{for(let i=0;i<t.length;i++)view.setUint8(o+i,t.charCodeAt(i));};
+      write(0,'RIFF');view.setUint32(4,36+pcm.length,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,pcm.length,true);new Uint8Array(buffer,44).set(pcm);
+      return new Blob([buffer],{type:'audio/wav'});
+    }
+    async function studioGenerateAudio() {
+      const textValue=document.getElementById('studio-audio-text').value.trim();if(!textValue){showToast('Hãy nhập văn bản.');return;}
+      const status=document.getElementById('studio-audio-status'),out=document.getElementById('studio-audio-result');status.textContent='Đang tổng hợp giọng nói...';out.innerHTML='';
+      try {
+        const model=document.getElementById('studio-tts-model').value, voice=document.getElementById('studio-voice').value;
+        const data=await studioRequest('/api/tts',{model,action:'generateContent',body:{contents:[{parts:[{text:textValue}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}}});
+        const parts=data.candidates?.[0]?.content?.parts||data.parts||[];
+        const audio=parts.find(p=>p.inlineData?.data)||parts.find(p=>p.data);if(!audio)throw new Error('Không có dữ liệu âm thanh trả về.');
+        const b64=audio.inlineData?.data||audio.data, wav=studioBytesToWav(b64), url=URL.createObjectURL(wav);
+        out.innerHTML='<audio controls class="w-full" src="'+url+'"></audio><button id="studio-audio-download" class="mt-2 px-4 py-2 rounded-xl bg-emerald-600 text-xs font-bold">Tải WAV</button>';
+        document.getElementById('studio-audio-download').onclick=()=>studioSaveDataUrl('data:audio/wav;base64,'+btoa(String.fromCharCode(...new Uint8Array([]))),'voice.wav');
+        const dl=document.getElementById('studio-audio-download');dl.onclick=()=>{const a=document.createElement('a');a.href=url;a.download='ai-voice-'+Date.now()+'.wav';a.click();};
+        status.textContent='Đã tạo giọng đọc.';
+      }catch(e){status.textContent='Lỗi: '+e.message;}
+    }
+    async function studioLoadScript(src) {
+      if([...document.scripts].some(x=>x.src===src)) return;
+      await new Promise((resolve,reject)=>{const x=document.createElement('script');x.src=src;x.onload=resolve;x.onerror=()=>reject(new Error('Không tải được thư viện '+src));document.head.appendChild(x);});
+    }
+    async function studioCreateFile() {
+      const raw=document.getElementById('studio-file-content').value, name=(document.getElementById('studio-file-name').value.trim()||'tai-lieu-moi').replace(/[^\w\-\u00C0-\u024F]/g,'_'), type=document.getElementById('studio-file-type').value, status=document.getElementById('studio-file-status');
+      if(!raw.trim()){showToast('Hãy nhập nội dung tài liệu.');return;}
+      try {
+        if(type==='pdf'){await studioLoadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');const el=document.createElement('div');el.style.cssText='width:180mm;padding:12mm;background:#fff;color:#111;font:12pt Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5';el.textContent=raw;document.body.appendChild(el);await html2pdf().set({margin:8,filename:name+'.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(el).save();el.remove();}
+        else if(type==='xlsx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.utils.book_new(),rows=raw.split(/\r?\n/).map(line=>line.split('\t'));const ws=XLSX.utils.aoa_to_sheet(rows);XLSX.utils.book_append_sheet(wb,ws,'Sheet1');XLSX.writeFile(wb,name+'.xlsx');}
+        else if(type==='docx'){await studioLoadScript('https://unpkg.com/docx@8.5.0/build/index.umd.js');const {Document,Packer,Paragraph}=docx;const doc=new Document({sections:[{children:raw.split(/\r?\n/).map(line=>new Paragraph(line))}]});const blob=await Packer.toBlob(doc);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+        else if(type==='pptx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');const pptx=new pptxgen();pptx.layout='LAYOUT_WIDE';raw.split(/\n(?=# )/).forEach((chunk,i)=>{const slide=pptx.addSlide();const lines=chunk.split('\n');slide.addText(lines[0].replace(/^#\s*/,''),{x:.6,y:.5,w:12,h:.8,fontSize:26,bold:true});slide.addText(lines.slice(1).join('\n'),{x:.7,y:1.6,w:11.8,h:5,fontSize:16,breakLine:false});});await pptx.writeFile({fileName:name+'.pptx'});}
+        else {let content=raw,mime='text/plain;charset=utf-8',ext=type;if(type==='html')mime='text/html;charset=utf-8';if(type==='json'){JSON.parse(raw);mime='application/json;charset=utf-8';}if(type==='csv')mime='text/csv;charset=utf-8';downloadTextFile(content,name+'.'+ext,mime);}
+        status.textContent='Đã tạo tệp '+name+'.'+type;
+      }catch(e){status.textContent='Lỗi tạo tệp: '+e.message;}
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyModeUI();
+      renderMessages();
+    });
+  </script>
+</body>
+</html>), '');
+      if (!raw || raw.length > 120000) throw new Error('SVG trống hoặc vượt giới hạn 120 KB.');
+      const doc = new DOMParser().parseFromString(raw, 'image/svg+xml');
+      if (doc.querySelector('parsererror')) throw new Error('Mã SVG không hợp lệ.');
+      const root = doc.documentElement;
+      if (!root || String(root.localName).toLowerCase() !== 'svg') throw new Error('Công cụ chỉ nhận tài liệu SVG.');
+      root.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      if (!root.getAttribute('width')) root.setAttribute('width', '1024');
+      if (!root.getAttribute('height')) root.setAttribute('height', '1024');
+      if (!root.getAttribute('viewBox')) root.setAttribute('viewBox', '0 0 1024 1024');
+      ['script','foreignObject','iframe','object','embed','audio','video'].forEach(tag => {
+        root.querySelectorAll(tag).forEach(node => node.remove());
+      });
+      root.querySelectorAll('*').forEach(node => {
+        Array.from(node.attributes || []).forEach(attr => {
+          const name = attr.name.toLowerCase();
+          const value = String(attr.value || '').trim();
+          if (name.startsWith('on')) node.removeAttribute(attr.name);
+          else if ((name === 'href' || name.endsWith(':href') || name === 'src') && value && !value.startsWith('#')) node.removeAttribute(attr.name);
+          else if (name === 'style' && /(url\s*\(|@import|expression\s*\(|javascript:)/i.test(value)) node.removeAttribute(attr.name);
+        });
+      });
+      root.querySelectorAll('style').forEach(node => {
+        if (/(url\s*\(|@import|expression\s*\(|javascript:|https?:)/i.test(node.textContent || '')) node.remove();
+      });
+      return new XMLSerializer().serializeToString(root);
+    }
+
+    function agentSvgDataUrl(svg) {
+      const bytes = new TextEncoder().encode(svg);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return 'data:image/svg+xml;base64,' + btoa(binary);
+    }
+
+    function renderAgentImageGallery(images) {
+      if (!Array.isArray(images) || !images.length) return '';
+      return '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">' + images.map((img, index) => {
+        const title = escapeHtml(img.title || ('Ảnh AI ' + (index + 1)));
+        const filename = escapeHtml(img.filename || ('ai-vector-' + (index + 1) + '.svg'));
+        const src = escapeHtml(img.dataUrl || '');
+        return '<div class="rounded-xl overflow-hidden border border-zinc-700 bg-zinc-950">' +
+          '<img loading="lazy" alt="' + title + '" src="' + src + '" class="w-full h-auto block" />' +
+          '<div class="px-2.5 py-2 flex items-center justify-between gap-2 text-[11px]">' +
+          '<span class="text-zinc-300 truncate">' + title + '</span>' +
+          '<a href="' + src + '" download="' + filename + '" class="shrink-0 text-emerald-400 font-semibold">Tải SVG</a>' +
+          '</div></div>';
+      }).join('') + '</div>';
+    }
+
+    async function executeAgentTool(toolName, args) {
+      if (toolName !== 'image.create_svg') throw new Error('Công cụ chưa được đăng ký: ' + toolName);
+      const svg = sanitizeAgentSvg(args && args.svg);
+      const title = String((args && args.title) || 'Ảnh do AI tạo').slice(0, 100);
+      return {
+        type: 'image',
+        title,
+        filename: 'ai-vector-' + Date.now() + '.svg',
+        dataUrl: agentSvgDataUrl(svg),
+        note: 'Đã tạo ảnh vector SVG nội bộ thành công. Ảnh đã được đính kèm vào kết quả.'
+      };
+    }
+
+    async function runAgentWithTools(options) {
+      const first = await callLLMWithRetry({
+        keyId: options.keyId,
+        model: options.model,
+        messages: options.messages,
+        systemPrompt: [options.systemPrompt || '', AGENT_TOOL_SYSTEM_PROMPT].filter(Boolean).join('\n\n'),
+        signal: options.signal
+      });
+      const match = String(first.text || '').match(/<tool_call>\s*([\s\S]*?)\s*<\/tool_call>/i);
+      if (!match) return { ...first, generatedImages: [] };
+      let call;
+      try { call = JSON.parse(match[1]); }
+      catch (_) { return { ...first, generatedImages: [] }; }
+      const toolResult = await executeAgentTool(call.name, call.arguments || {});
+      const followupMessages = (options.messages || []).concat([
+        { role: 'assistant', content: match[0] },
+        { role: 'user', content: 'Kết quả công cụ: ' + toolResult.note + ' Hãy tiếp tục trả lời người dùng, không in lại mã SVG.' }
+      ]);
+      const second = await callLLMWithRetry({
+        keyId: options.keyId,
+        model: options.model,
+        messages: followupMessages,
+        systemPrompt: [options.systemPrompt || '', AGENT_TOOL_SYSTEM_PROMPT, 'Công cụ vừa chạy thành công. Không gọi thêm công cụ trong lượt tiếp theo.'].filter(Boolean).join('\n\n'),
+        signal: options.signal
+      });
+      return {
+        ...second,
+        generatedImages: toolResult.type === 'image' ? [toolResult] : [],
+        durationMs: (first.durationMs || 0) + (second.durationMs || 0),
+        tokens: (first.tokens || 0) + (second.tokens || 0)
+      };
+    }
+
     async function runSingleFlow(imageAttachments = []) {
       const chat = getCurrentChat();
       const placeholder = {
