@@ -2759,7 +2759,7 @@
       updateNetworkStatus();
       window.addEventListener('online', updateNetworkStatus);
       window.addEventListener('offline', updateNetworkStatus);
-      if (!('serviceWorker' in navigator)) return;
+      if (window.MultiAI?.isNativeShell || !('serviceWorker' in navigator)) return;
       try {
         const registration = await navigator.serviceWorker.register('./service-worker.js', { scope: './' });
         registration.update().catch(() => {});
