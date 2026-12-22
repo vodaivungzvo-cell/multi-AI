@@ -31,22 +31,27 @@ jobs:
         if: env.CAPGO_TOKEN == ''
         run: echo "Skipping OTA upload; configure the CAPGO_TOKEN repository secret after registering the app in Capgo."
       - uses: actions/checkout@v4
+        if: env.CAPGO_TOKEN != ''
 
       - uses: actions/setup-node@v4
+        if: env.CAPGO_TOKEN != ''
         with:
           node-version: "22"
 
       - uses: dtolnay/rust-toolchain@stable
+        if: env.CAPGO_TOKEN != ''
         with:
           targets: wasm32-unknown-unknown
 
       - name: Build Rust WebAssembly core
+        if: env.CAPGO_TOKEN != ''
         run: |
           cargo build --manifest-path local-ai/Cargo.toml --release --target wasm32-unknown-unknown -p local-ai-core
           cargo install wasm-bindgen-cli --locked
           wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core local-ai/target/wasm32-unknown-unknown/release/local_ai_core.wasm
 
       - name: Install dependencies and stage OTA bundle
+        if: env.CAPGO_TOKEN != ''
         run: |
           npm install --no-audit --no-fund
           npm run prepare:web
