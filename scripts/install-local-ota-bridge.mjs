@@ -9,7 +9,24 @@ if (!gradleText.includes('org.nanohttpd:nanohttpd')) {
   gradleText = gradleText.replace(/dependencies\s*\{/, match => match + '\n    implementation "org.nanohttpd:nanohttpd:2.3.1"');
   fs.writeFileSync(gradle, gradleText);
 }
-const javaRoot = path.join(appDir, 'src/main/java');
+
+const mainManifest = path.resolve('android/app/src/main/AndroidManifest.xml');
+let manifest = fs.readFileSync(mainManifest, 'utf8');
+if (!manifest.includes('android:networkSecurityConfig=')) {
+  manifest = manifest.replace(/<application\b/, '<application android:networkSecurityConfig="@xml/local_ota_network_security_config"');
+}
+fs.writeFileSync(mainManifest, manifest);
+const xmlDir = path.resolve('android/app/src/main/res/xml');
+fs.mkdirSync(xmlDir, { recursive: true });
+fs.writeFileSync(path.join(xmlDir, 'local_ota_network_security_config.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false" />
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">127.0.0.1</domain>
+  </domain-config>
+</network-security-config>`);
+
+const javaRoot = path.resolve('android/app/src/main/java');
 function findMain(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -24,15 +41,17 @@ let mainText = fs.readFileSync(main, 'utf8');
 if (!mainText.includes('LocalOtaBridgePlugin')) {
   if (main.endsWith('.kt')) {
     mainText = mainText.replace(/(package [^\n]+\n)/, '$1\nimport com.vodaivungzvo.multiai.LocalOtaBridgePlugin\n');
-    mainText = mainText.replace(/class MainActivity\s*:\s*BridgeActivity\s*\{\s*\}/,
+    mainText = mainText.replace(/class MainActivity\s*:\s*BridgeActivity\s*(?:\(\))?\s*\{?\s*\}?/,
       'class MainActivity : BridgeActivity() {\n  override fun onCreate(savedInstanceState: android.os.Bundle?) {\n    registerPlugin(LocalOtaBridgePlugin::class.java)\n    super.onCreate(savedInstanceState)\n  }\n}');
   } else {
     mainText = mainText.replace(/(package [^;]+;)/, '$1\nimport com.vodaivungzvo.multiai.LocalOtaBridgePlugin;');
     mainText = mainText.replace(/public class MainActivity extends BridgeActivity\s*\{\s*\}/,
       'public class MainActivity extends BridgeActivity {\n  @Override public void onCreate(android.os.Bundle savedInstanceState) {\n    registerPlugin(LocalOtaBridgePlugin.class);\n    super.onCreate(savedInstanceState);\n  }\n}');
   }
+  if (!mainText.includes('LocalOtaBridgePlugin')) throw new Error('Could not register LocalOtaBridgePlugin in MainActivity');
   fs.writeFileSync(main, mainText);
 }
+
 const pluginDir = path.join(javaRoot, 'com/vodaivungzvo/multiai');
 fs.mkdirSync(pluginDir, { recursive: true });
 fs.writeFileSync(path.join(pluginDir, 'LocalOtaBridgePlugin.kt'), `package com.vodaivungzvo.multiai
@@ -82,12 +101,15 @@ class LocalOtaBridgePlugin : Plugin() {
           }
         }
       }
-      validateZip(target)
+      val detectedVersion = validateZip(target)
       zipFile = target
       server?.stop()
-      server = object : NanoHTTPD("127.0.0.1", 38471) {
+      val token = java.util.UUID.randomUUID().toString().replace("-", "")
+      server = object : NanoHTTPD("127.0.0.1", 0) {
         override fun serve(session: IHTTPSession): Response {
-          if (session.uri != "/ota.zip" || session.method != Method.GET) return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Not found")
+          if (session.uri != "/ota-$token.zip" || session.method != Method.GET) {
+            return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Not found")
+          }
           val file = zipFile ?: return newFixedLengthResponse(Response.Status.GONE, "text/plain", "Expired")
           return newChunkedResponse(Response.Status.OK, "application/zip", FileInputStream(file)).apply {
             addHeader("Cache-Control", "no-store")
@@ -97,9 +119,10 @@ class LocalOtaBridgePlugin : Plugin() {
       }
       server?.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
       val ret = JSObject()
-      ret.put("url", "http://127.0.0.1:38471/ota.zip")
+      ret.put("url", "http://127.0.0.1:${server?.listeningPort}/ota-$token.zip")
       ret.put("fileName", uri.lastPathSegment ?: "MultiAI-OTA.zip")
       ret.put("size", target.length())
+      ret.put("version", detectedVersion)
       call.resolve(ret)
     } catch (error: Exception) {
       call.reject(error.message ?: "File OTA không hợp lệ.", error)
@@ -115,18 +138,37 @@ class LocalOtaBridgePlugin : Plugin() {
     call.resolve()
   }
 
-  private fun validateZip(file: File) {
+  private fun validateZip(file: File): String {
     var hasIndex = false
+    var detectedVersion = ""
+    var totalExpanded = 0L
+    var entries = 0
     ZipInputStream(FileInputStream(file)).use { zip ->
       while (true) {
         val entry = zip.nextEntry ?: break
+        entries++
+        if (entries > 20000) throw Exception("ZIP có quá nhiều tệp.")
         val name = entry.name.replace('\\\\', '/')
         if (name.startsWith("/") || name.split("/").any { it == ".." }) throw Exception("ZIP chứa đường dẫn không an toàn.")
         if (!entry.isDirectory && (name == "index.html" || name.endsWith("/index.html"))) hasIndex = true
+        if (name == "release-info.json") {
+          val bytes = zip.readBytes()
+          if (bytes.size > 65536) throw Exception("Thông tin phiên bản trong ZIP quá lớn.")
+          detectedVersion = org.json.JSONObject(String(bytes, Charsets.UTF_8)).optString("otaSemver", "")
+        } else {
+          val buffer = ByteArray(65536)
+          while (true) {
+            val count = zip.read(buffer)
+            if (count < 0) break
+            totalExpanded += count
+            if (totalExpanded > 500L * 1024L * 1024L) throw Exception("Gói OTA giải nén vượt giới hạn 500 MB.")
+          }
+        }
         zip.closeEntry()
       }
     }
     if (!hasIndex) throw Exception("ZIP không phải gói OTA Multi-AI: thiếu index.html.")
+    return detectedVersion
   }
 
   override fun handleOnDestroy() {
@@ -136,4 +178,4 @@ class LocalOtaBridgePlugin : Plugin() {
   }
 }
 `);
-console.log('Installed LocalOtaBridgePlugin and registered it in MainActivity.');
+console.log('Installed local OTA ZIP picker, validation bridge and loopback transport.');
