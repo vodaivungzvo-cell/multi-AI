@@ -77,7 +77,9 @@ function mount(){
   const q=String($('local-model-picker-search')?.value||'').toLowerCase();
   const custom=customModels().map(x=>({id:x.model_id,label:(x.model_id||'Model ngoài')+' · model ngoài',description:'Từ cấu hình bên ngoài'}));
   const all=MODELS.concat(custom);
+  const selected=$('local-model').value;
   $('local-model').innerHTML=all.map(m=>'<option value="'+m.id.replace(/"/g,'&quot;')+'">'+m.label+'</option>').join('');
+  $('local-model').value=all.some(m=>m.id===selected)?selected:DEFAULTS.model;
   const visible=all.filter(m=>(m.id+' '+m.label).toLowerCase().includes(q));
   $('local-model-picker-cards').innerHTML=visible.map(m=>'<button type="button" class="local-model-card" data-model="'+m.id.replace(/"/g,'&quot;')+'" aria-pressed="'+String(m.id===$('local-model').value)+'"><b>'+m.label.split(' · ')[0]+'</b><small>'+(m.label.split(' · ').slice(1).join(' · ')||'Model tuỳ chỉnh')+'</small></button>').join('')||'<div style="color:#aaa;font-size:11px">Không tìm thấy model.</div>';
   $('local-model-picker-cards').querySelectorAll('[data-model]').forEach(btn=>btn.addEventListener('click',()=>{$('local-model').value=btn.dataset.model;renderModelPicker();}));
