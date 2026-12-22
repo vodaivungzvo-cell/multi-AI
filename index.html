@@ -2149,13 +2149,13 @@
           task: `Thực hiện phần ${w.role} cho yêu cầu trên.`
         }));
       }
-      if (wantsImage) {
+      if (wantsImage || wantsCode) {
         tasks = workers.map(w => {
           const planned = tasks.find(t => t && t.assignee === w.name);
           return {
             assignee: w.name,
             task: (planned && planned.task ? planned.task : `Thực hiện phần ${w.role} cho yêu cầu trên.`) +
-              `\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng MỘT ảnh SVG độc lập, có ý tưởng và cách thể hiện riêng. Không ghép ảnh với thành viên khác. Vai trò: ${w.name} — ${w.role}.`
+              (wantsImage ? `\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng một ảnh SVG độc lập, không ghép ảnh. Vai trò: ${w.name} — ${w.role}.` : '\nNHIỆM VỤ CODE: Chỉ bàn giao phần tương thích với codebase chung; ghi rõ file, patch, interface/phụ thuộc và test. Không tạo ứng dụng riêng hoặc viết lại toàn bộ dự án.')
           };
         });
       }
