@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const PREF='multi-ai-local-preferences-v2', MODE='multi-ai-local-mode';
-const MODELS=[{id:'Qwen2-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2 0.5B · cân bằng · ~945 MB'},{id:'SmolLM2-360M-Instruct-q4f16_1-MLC',label:'SmolLM2 360M · siêu nhẹ · ~376 MB'},{id:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 0.5B · đa dụng · ~945 MB'},{id:'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 Coder 0.5B · lập trình · ~945 MB'},{id:'Llama-3.2-1B-Instruct-q4f16_1-MLC',label:'Llama 3.2 1B · ~879 MB'},{id:'Qwen3-0.6B-q4f16_1-MLC',label:'Qwen3 0.6B · ~1.4 GB'}];
+const MODELS=[{id:'Qwen2-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2 0.5B · cân bằng · ~945 MB'},{id:'SmolLM2-360M-Instruct-q4f16_1-MLC',label:'SmolLM2 360M · siêu nhẹ · ~376 MB'},{id:'SmolLM2-360M-Instruct-q4f32_1-MLC',label:'SmolLM2 360M · tương thích rộng · ~580 MB'},{id:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 0.5B · đa dụng · ~945 MB'},{id:'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 Coder 0.5B · lập trình · ~945 MB'},{id:'Llama-3.2-1B-Instruct-q4f16_1-MLC',label:'Llama 3.2 1B · ~879 MB'},{id:'Qwen3-0.6B-q4f16_1-MLC',label:'Qwen3 0.6B · ~1.4 GB'},{id:'gemma3-1b-it-q4f16_1-MLC',label:'Gemma 3 1B · ~711 MB'}];
 const DEFAULTS={model:'Qwen2-0.5B-Instruct-q4f16_1-MLC',temperature:0.35,maxTokens:160,profileName:'AI riêng của tôi',profileInstructions:''};
 function readPrefs(){try{const p={...DEFAULTS,...JSON.parse(localStorage.getItem(PREF)||'{}')};p.temperature=Math.min(1,Math.max(0,Number(p.temperature)||0.35));p.maxTokens=Math.min(256,Math.max(32,Number(p.maxTokens)||160));if(!MODELS.some(m=>m.id===p.model))p.model=DEFAULTS.model;return p}catch(_){return {...DEFAULTS}}}
 function mount(){
