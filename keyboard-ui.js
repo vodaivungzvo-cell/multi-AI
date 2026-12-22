@@ -85,7 +85,7 @@
       panel.querySelectorAll('[data-keys] [data-key]').forEach(x=>x.textContent=x.dataset.key);
     });
     toggle.addEventListener('click',()=>panel.classList.contains('open')?close():open());
-    input.addEventListener('click',()=>{if(prefs.enabled&&mobile())open();});
+    input.addEventListener('click',()=>{if(prefs.enabled&&mobile()){selectionStart=selectionEnd=input.value.length;input.setSelectionRange(selectionStart,selectionEnd);open();}});
     input.addEventListener('keyup',rememberSelection);input.addEventListener('select',rememberSelection);
     $('app-kb-hide').addEventListener('click',close);
     $('app-kb-settings-open').addEventListener('click',()=>$('app-keyboard-settings').classList.toggle('open'));
