@@ -74,7 +74,8 @@ self.addEventListener("fetch", event => {
 
   // Keep API/provider traffic network-only; cache only static same-origin assets
   // and browser libraries requested as scripts, styles, fonts or images.
-  if (sameOrigin && !["script", "style", "font", "image"].includes(request.destination)) return;
+  const isWasmAsset = sameOrigin && url.pathname.includes("/local-ai/pkg/");
+  if (sameOrigin && !isWasmAsset && !["script", "style", "font", "image"].includes(request.destination)) return;
   if (!sameOrigin && !["script", "style", "font", "image"].includes(request.destination)) return;
 
   event.respondWith((async () => {
