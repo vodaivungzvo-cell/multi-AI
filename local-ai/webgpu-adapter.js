@@ -9,6 +9,14 @@
   const MAX_OUTPUT_TOKENS = LOW_MEMORY_MODE ? 96 : 160;
   const MODEL_PREF_KEY = 'multi-ai-local-model-v1';
   const CUSTOM_MODELS_KEY = 'multi-ai-local-custom-models-v1';
+  const LOCAL_PREF_KEY = 'multi-ai-local-preferences-v2';
+  function preferredContextWindow() {
+    try {
+      const prefs = JSON.parse(global.localStorage.getItem(LOCAL_PREF_KEY) || '{}');
+      const requested = Number(prefs.contextWindow || (LOW_MEMORY_MODE ? 1024 : 2048));
+      return Math.max(512, Math.min(LOW_MEMORY_MODE ? 1024 : 4096, requested || 1024));
+    } catch (_) { return LOW_MEMORY_MODE ? 1024 : 2048; }
+  }
   const SUPPORTED_MODELS = new Set([
     'Qwen2-0.5B-Instruct-q4f16_1-MLC',
     'SmolLM2-360M-Instruct-q4f16_1-MLC',
@@ -125,8 +133,7 @@
               model_lib: String(customRecord.model_lib),
               vram_required_MB: Number(customRecord.vram_required_MB) || 2048,
               low_resource_required: !!customRecord.low_resource_required,
-              overrides: customRecord.overrides && typeof customRecord.overrides === 'object'
-                ? customRecord.overrides : { context_window_size: 2048 }
+              overrides: { ...(customRecord.overrides && typeof customRecord.overrides === 'object' ? customRecord.overrides : {}), context_window_size: preferredContextWindow() }
             });
           }
         }
@@ -136,7 +143,7 @@
         if (Array.isArray(registry)) {
           const selectedRecord = registry.find(item => item.model_id === requestedModel);
           if (selectedRecord && LOW_MEMORY_MODE) {
-            selectedRecord.overrides = { ...(selectedRecord.overrides || {}), context_window_size: 1024 };
+            selectedRecord.overrides = { ...(selectedRecord.overrides || {}), context_window_size: preferredContextWindow() };
           }
         }
         if (Array.isArray(registry) && !registry.some(item => item.model_id === requestedModel)) {
