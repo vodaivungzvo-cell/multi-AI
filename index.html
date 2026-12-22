@@ -328,7 +328,7 @@
       </button>
       <button onclick="openWorkspace()" class="px-2.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 text-xs font-bold" title="Dự án chung">▦ Workspace</button>
       <button onclick="openStudio()" class="px-2.5 py-2 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/30 border border-fuchsia-500/40 text-fuchsia-200 text-xs font-bold" title="AI Creative Studio">✦ Studio</button>
-      <button onclick="openSettings()" class="p-2 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 text-zinc-300 relative" title="Cài đặt API Key & Model">
+      <button id="top-settings-button" onclick="openSettings()" class="p-2 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 text-zinc-300 relative" title="Cài đặt API Key & Model">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
         <span id="demo-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
       </button>
@@ -396,6 +396,8 @@
         <button id="stab-keys" onclick="switchSettingsTab('keys')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-indigo-500 text-indigo-400">API Keys (<span id="key-count-tab">0</span>)</button>
         <button id="stab-model" onclick="switchSettingsTab('model')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-transparent text-zinc-400">Model & Đơn</button>
         <button id="stab-adv" onclick="switchSettingsTab('adv')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-transparent text-zinc-400">Nâng cao</button>
+        <button id="stab-keyboard" onclick="switchSettingsTab('keyboard')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-transparent text-zinc-400">Bàn phím</button>
+        <button id="stab-local" onclick="switchSettingsTab('local')" class="pb-2.5 px-2 text-xs font-semibold border-b-2 border-transparent text-zinc-400">AI Local</button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
@@ -448,7 +450,29 @@
           </div>
         </div>
 
-        <!-- Tab 3: Tùy chỉnh nâng cao -->
+
+        <div id="spane-keyboard" class="hidden space-y-4">
+          <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-3">
+            <div class="text-sm font-semibold text-white">Bàn phím tích hợp Multi-AI</div>
+            <p class="text-xs text-zinc-400">Bố cục QWERTY song ngữ Việt–Anh, hàng số và phím dấu tiếng Việt. Có thể chọn ngôn ngữ, bật/tắt bàn phím nội bộ và thiết lập Enter để gửi.</p>
+            <label class="flex items-center justify-between gap-3 text-xs text-zinc-300"><span>Bật bàn phím tích hợp</span><input id="setting-kb-enabled" type="checkbox" class="w-5 h-5 accent-indigo-500" onchange="window.MultiAI?.keyboard?.setSettings({enabled:this.checked})"/></label>
+            <label class="flex items-center justify-between gap-3 text-xs text-zinc-300"><span>Hiện hàng số</span><input id="setting-kb-numbers" type="checkbox" class="w-5 h-5 accent-indigo-500" onchange="window.MultiAI?.keyboard?.setSettings({showNumbers:this.checked})"/></label>
+            <label class="flex items-center justify-between gap-3 text-xs text-zinc-300"><span>Hiện phím dấu tiếng Việt</span><input id="setting-kb-vietnamese" type="checkbox" class="w-5 h-5 accent-indigo-500" onchange="window.MultiAI?.keyboard?.setSettings({showVietnamese:this.checked})"/></label>
+            <label class="flex items-center justify-between gap-3 text-xs text-zinc-300"><span>Enter để gửi</span><input id="setting-kb-enter" type="checkbox" class="w-5 h-5 accent-indigo-500" onchange="window.MultiAI?.keyboard?.setSettings({enterSends:this.checked})"/></label>
+            <label class="block text-xs text-zinc-300">Ngôn ngữ mặc định<select id="setting-kb-language" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-bg border border-border text-sm" onchange="window.MultiAI?.keyboard?.setSettings({language:this.value})"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+            <div class="flex flex-wrap gap-2"><button type="button" onclick="document.getElementById('app-keyboard-toggle')?.click()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Mở bàn phím thử</button><button type="button" onclick="window.MultiAI?.keyboard?.setSettings({enabled:true,showNumbers:true,showVietnamese:true,enterSends:true,language:'vi'})" class="px-3 py-2 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-semibold">Khôi phục mặc định</button></div>
+            <p class="text-[10px] text-zinc-500">Đây là bàn phím trong ô chat, không thay thế bàn phím hệ thống Android ở ứng dụng khác. Không có tính năng dự đoán từ/nhập giọng nói như Gboard.</p>
+          </div>
+        </div>
+        <div id="spane-local" class="hidden space-y-4">
+          <div class="bg-panel border border-border rounded-2xl p-3.5 space-y-2">
+            <div class="text-sm font-semibold text-white">AI Local · chạy trực tiếp trên thiết bị</div>
+            <p class="text-xs text-zinc-400">Chọn model phù hợp dung lượng bộ nhớ GPU. Kích thước bộ nhớ là ước tính, hiệu năng thực tế phụ thuộc thiết bị.</p>
+            <div id="local-settings-host"></div>
+          </div>
+        </div>
+
+                <!-- Tab 3: Tùy chỉnh nâng cao -->
         <div id="spane-adv" class="hidden space-y-4">
           <div class="bg-panel border border-border rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div>
@@ -1126,7 +1150,7 @@
       updateSubBar();
     }
     function switchSettingsTab(tab) {
-      ['keys', 'model', 'adv'].forEach(t => {
+      ['keys', 'model', 'adv', 'keyboard', 'local'].forEach(t => {
         document.getElementById(`spane-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`stab-${t}`);
         if (t === tab) {
@@ -1601,7 +1625,7 @@
         if (m.role === 'user') {
           return `
             <div class="flex flex-col items-end gap-1 max-w-4xl mx-auto">
-              <div class="max-w-[88%] sm:max-w-[76%] bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-sm leading-relaxed shadow-md select-text">
+              <div class="user-message-bubble max-w-[88%] sm:max-w-[76%] bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-sm leading-relaxed shadow-md select-text">
                 ${m.attachments && m.attachments.length ? `
                   <div class="flex flex-wrap gap-1.5 mb-2">
                     ${m.attachments.map(a => a.isImage
@@ -1660,7 +1684,7 @@
               </span>
               ${m.senderRole ? `<span class="text-[11px] text-zinc-500 truncate max-w-[180px]">${escapeHtml(m.senderRole)}</span>` : ''}
             </div>
-            <div class="w-full sm:max-w-[92%] bg-panel border ${m.isError ? 'border-red-500/40' : isLeadFinal ? 'border-indigo-500/35' : 'border-border'} rounded-2xl rounded-tl-sm px-3.5 py-3 select-text">
+            <div class="assistant-message-bubble w-full sm:max-w-[92%] bg-panel border ${m.isError ? 'border-red-500/40' : isLeadFinal ? 'border-indigo-500/35' : 'border-border'} rounded-2xl rounded-tl-sm px-3.5 py-3 select-text">
               ${m.loading ? `<div class="dot-typing py-1"><span></span><span></span><span></span></div>` : `<div class="md-body">${renderMarkdown(m.content)}</div>${renderAgentImageGallery(m.generatedImages)}`}
             </div>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-zinc-500 pl-1">
