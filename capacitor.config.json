@@ -1,0 +1,19 @@
+{
+  "appId": "com.vodaivungzvo.multiai",
+  "appName": "Multi-AI",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": true,
+      "resetWhenUpdate": true,
+      "appReadyTimeout": 10000,
+      "updateUrl": "https://api.capgo.app/updates",
+      "statsUrl": "https://api.capgo.app/stats",
+      "defaultChannel": "production"
+    }
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
