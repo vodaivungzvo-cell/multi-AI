@@ -36,7 +36,9 @@ function mount(){
  composer.insertBefore(toggle,input);
  const settings=document.createElement('div');settings.id='multi-ai-settings';
  settings.innerHTML=`
- <label>Tên AI riêng<input id="local-profile-name" maxlength="48" placeholder="Ví dụ: Trợ lý học tập"></label>\n <label>Chỉ dẫn riêng<textarea id="local-profile-instructions" maxlength="3000" placeholder="Mục tiêu, phong cách trả lời, lĩnh vực ưu tiên..."></textarea></label>\n <label>Mô hình<select id="local-model"><option value="Qwen2-0.5B-Instruct-q4f16_1-MLC">Qwen 0.5B · nhẹ (khuyên dùng)</option><option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B · nặng hơn</option></select></label>
+ <label>Tên AI riêng<input id="local-profile-name" maxlength="48" placeholder="Ví dụ: Trợ lý học tập"></label>
+ <label>Chỉ dẫn riêng<textarea id="local-profile-instructions" maxlength="3000" placeholder="Mục tiêu, phong cách trả lời, lĩnh vực ưu tiên..."></textarea></label>
+ <label>Mô hình<select id="local-model"><option value="Qwen2-0.5B-Instruct-q4f16_1-MLC">Qwen 0.5B · nhẹ (khuyên dùng)</option><option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B · nặng hơn</option></select></label>
  <label>Nhiệt độ<input id="local-temperature" type="number" min="0" max="1" step="0.05"></label>
  <label>Token tối đa<select id="local-tokens"><option>64</option><option>128</option><option>160</option><option>256</option></select></label>
  <button class="download" id="local-download">↓ Tải / chuẩn bị mô hình</button>
