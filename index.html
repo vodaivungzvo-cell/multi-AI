@@ -2231,7 +2231,9 @@
 
       // 2. Chạy các thành viên theo Semaphore concurrency (ẩn chi tiết vào trong Accordion)
       const results = new Array(tasks.length).fill('');
-      const limit = Math.max(1, Math.min(5, Number(settings.concurrency) || 2));
+      const distinctConfiguredKeys = new Set((settings.apiKeys || []).filter(k => k && k.apiKey && k.apiKey.trim()).map(k => k.apiKey.trim())).size;
+      // With one credential, serialize calls: if it is rejected, later agents are skipped instead of flooding the same 401.
+      const limit = distinctConfiguredKeys <= 1 ? 1 : Math.max(1, Math.min(5, Number(settings.concurrency) || 2));
       let cursor = 0;
       let doneCount = 0;
 
