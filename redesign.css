@@ -80,3 +80,22 @@ body.ui-compact .app-composer{min-height:54px!important}
 body.ui-reduced-motion *,body.ui-reduced-motion *::before,body.ui-reduced-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 body.ui-performance header,body.ui-performance footer,body.ui-performance #sub-bar,body.ui-performance .modal-card,body.ui-performance .drawer-left{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
 body.ui-performance #chat-messages>div{animation:none!important}
+
+/* Chat readability and stable mobile message rhythm. */
+#chat-messages{scroll-behavior:auto}
+#chat-messages .md-body{font-size:14px;line-height:1.72;overflow-wrap:anywhere}
+#chat-messages .md-body p{margin:.55em 0}
+#chat-messages .md-body p:first-child{margin-top:0}
+#chat-messages .md-body p:last-child{margin-bottom:0}
+#chat-messages .md-body h1,#chat-messages .md-body h2,#chat-messages .md-body h3{line-height:1.35;margin:1em 0 .45em;font-weight:750;color:#f5f3ff}
+#chat-messages .md-body ul,#chat-messages .md-body ol{padding-left:1.35rem;margin:.55em 0}
+#chat-messages .md-body li{padding-left:.15rem;margin:.2em 0}
+#chat-messages .md-body pre{margin:.7em 0;padding:12px;border-radius:12px;background:#090912;border:1px solid #343047;max-width:100%;overflow:auto}
+#chat-messages .md-body :not(pre)>code{padding:.12em .35em;border-radius:5px;background:#29243d;color:#ddd6fe}
+#chat-messages .md-body blockquote{margin:.7em 0;padding:.25em .8em;border-left:3px solid #8b5cf6;color:#c4b5fd;background:#171326;border-radius:0 8px 8px 0}
+#chat-messages .md-body table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}
+#chat-messages .md-body th,#chat-messages .md-body td{padding:7px 9px;border:1px solid #39344d}
+#chat-messages .md-body img{max-width:100%;height:auto;border-radius:12px}
+#chat-messages .user-message-bubble{border-radius:18px 18px 5px 18px}
+#chat-messages .assistant-message-bubble{border-radius:5px 18px 18px 18px}
+@media(max-width:600px){#chat-messages{padding:12px 10px!important}#chat-messages .md-body{font-size:13.5px;line-height:1.68}#chat-messages .user-message-bubble{max-width:91%!important;padding:11px 13px!important}#chat-messages .assistant-message-bubble{max-width:100%!important;padding:13px!important;background:linear-gradient(145deg,#171625,#12121d)!important}}
