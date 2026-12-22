@@ -56,6 +56,15 @@
     }
   }
 
+  function validateModelPath(path) {
+    return !!(wasmModule && typeof path === 'string' &&
+      wasmModule.local_ai_validate_model_path(path));
+  }
+
+  function getDefaultMemoryBudgetBytes() {
+    return wasmModule ? wasmModule.local_ai_memory_budget_bytes() : 0;
+  }
+
   async function request(message) {
     if (!adapter) {
       return {
@@ -76,6 +85,8 @@
     getStatus: status,
     initialize,
     loadWasmCore,
+    validateModelPath,
+    getDefaultMemoryBudgetBytes,
     request
   });
 
