@@ -71,9 +71,16 @@ impl Scheduler {
         if self.active.len() >= self.max_concurrent || self.pending.is_empty() {
             return None;
         }
-        let index = self.pending.iter().enumerate().max_by(|(_, a), (_, b)| {
-            a.priority.cmp(&b.priority).then_with(|| b.sequence.cmp(&a.sequence))
-        })?.0;
+        let index = self
+            .pending
+            .iter()
+            .enumerate()
+            .max_by(|(_, a), (_, b)| {
+                a.priority
+                    .cmp(&b.priority)
+                    .then_with(|| b.sequence.cmp(&a.sequence))
+            })?
+            .0;
         let task = self.pending.swap_remove(index);
         self.active.insert(task.id);
         Some(task)
@@ -122,7 +129,13 @@ mod tests {
     fn rejects_overflow_and_duplicate_ids() {
         let mut scheduler = Scheduler::new(1, 1).unwrap();
         scheduler.enqueue(1, Priority::Normal).unwrap();
-        assert_eq!(scheduler.enqueue(1, Priority::Critical), Err(SchedulerError::DuplicateTaskId));
-        assert_eq!(scheduler.enqueue(2, Priority::Normal), Err(SchedulerError::QueueFull));
+        assert_eq!(
+            scheduler.enqueue(1, Priority::Critical),
+            Err(SchedulerError::DuplicateTaskId)
+        );
+        assert_eq!(
+            scheduler.enqueue(2, Priority::Normal),
+            Err(SchedulerError::QueueFull)
+        );
     }
 }
