@@ -23,9 +23,13 @@ permissions:
 
 jobs:
   publish:
-    if: ${{ secrets.CAPGO_TOKEN != '' }}
     runs-on: ubuntu-latest
+    env:
+      CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
     steps:
+      - name: Check OTA credentials
+        if: env.CAPGO_TOKEN == ''
+        run: echo "Skipping OTA upload; configure the CAPGO_TOKEN repository secret after registering the app in Capgo."
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -49,5 +53,4 @@ jobs:
 
       - name: Upload signed OTA bundle to Capgo
         run: npx @capgo/cli@latest bundle upload --channel production --path ./www
-        env:
-          CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
+        if: env.CAPGO_TOKEN != ''
