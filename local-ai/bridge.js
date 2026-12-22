@@ -89,6 +89,8 @@
     if (restoreStarted) return;
     restoreStarted = true;
     try {
+      // Do not reserve GPU memory when the user has Local Mode switched off.
+      if (global.localStorage.getItem('multi-ai-local-mode') !== '1') return;
       const model = global.localStorage.getItem('multi-ai-local-model-v1');
       if (model) initializeWebGpu({ model }).catch(error => {
         global.dispatchEvent(new CustomEvent('multi-ai:local-engine-restore-error', {
