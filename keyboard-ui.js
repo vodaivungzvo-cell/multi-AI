@@ -6,7 +6,7 @@
   const mobile = () => window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
   const accents = 'ă â ê ô ơ ư đ á à ả ã ạ ấ ầ ẩ ẫ ậ ắ ằ ẳ ẵ ặ é è ẻ ẽ ẹ ế ề ể ễ ệ ó ò ỏ õ ọ ố ồ ổ ỗ ộ ớ ờ ở ỡ ợ ú ù ủ ũ ụ ứ ừ ử ữ ự í ì ỉ ĩ ị ý ỳ ỷ ỹ ỵ'.split(' ');
   function read() {
-    try { const old = JSON.parse(localStorage.getItem(KEY) || '{}'); return { ...defaults, ...old, language: old.language === 'en' ? 'en' : 'vi' }; }
+    try { const current = localStorage.getItem(KEY); const old = JSON.parse(current || localStorage.getItem('multi-ai-keyboard-settings-v1') || '{}'); return { ...defaults, ...old, language: old.language === 'en' ? 'en' : 'vi' }; }
     catch (_) { return { ...defaults }; }
   }
   function mount() {
@@ -137,7 +137,19 @@
       document.getElementById('top-settings-button')?.click();
       document.getElementById('stab-keyboard')?.click();
     });
+    function syncSettings() {
+      const values = {
+        'setting-kb-enabled': prefs.enabled,
+        'setting-kb-numbers': prefs.showNumbers,
+        'setting-kb-vietnamese': prefs.showVietnamese,
+        'setting-kb-enter': prefs.enterSends
+      };
+      Object.entries(values).forEach(([id, value]) => { const el = $(id); if (el) el.checked = !!value; });
+      const language = $('setting-kb-language'); if (language) language.value = prefs.language;
+    }
+    $('stab-keyboard')?.addEventListener('click', syncSettings);
     render();
+    syncSettings();
     if (prefs.enabled && mobile()) setMobileInputMode(true);
     window.MultiAI = window.MultiAI || {};
     window.MultiAI.keyboard = {
@@ -145,7 +157,7 @@
       setSettings(patch) {
         prefs = { ...prefs, ...patch };
         prefs.language = prefs.language === 'en' ? 'en' : 'vi';
-        save(); render();
+        save(); render(); syncSettings();
         if (!prefs.enabled) close();
         else if (mobile()) setMobileInputMode(true);
       }
