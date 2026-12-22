@@ -160,8 +160,8 @@
         return { ok: false, code: 'INVALID_MESSAGE', message: 'Vai trò hoặc nội dung tin nhắn không hợp lệ.' };
       }
       totalChars += item.content.length;
-      if (item.content.length > 12000 || totalChars > 24000) {
-        return { ok: false, code: 'PROMPT_TOO_LARGE', message: 'Nội dung vượt giới hạn an toàn của thiết bị.' };
+      if (item.content.length > 6000 || totalChars > 10000) {
+        return { ok: false, code: 'PROMPT_TOO_LARGE', message: 'Nội dung quá dài với cấu hình Local AI tốc độ cao. Hãy rút gọn lịch sử hoặc dùng mô hình lớn hơn.' };
       }
       safeMessages.push({ role: item.role, content: item.content });
     }
@@ -170,9 +170,9 @@
       return { ok: false, code: 'INFERENCE_BUSY', message: 'AI Local đang xử lý yêu cầu trước đó. Vui lòng chờ một chút.' };
     }
 
-    const requestedTokens = Number(request.maxTokens || 160);
+    const requestedTokens = Number(request.maxTokens || 96);
     const maxTokens = Math.max(32, Math.min(MAX_OUTPUT_TOKENS,
-      Number.isFinite(requestedTokens) ? requestedTokens : 160));
+      Number.isFinite(requestedTokens) ? requestedTokens : 96));
 
     inferenceBusy = true;
     try {
