@@ -1122,9 +1122,14 @@
               <select class="px-2.5 py-2 rounded-xl bg-bg border border-border text-xs text-white outline-none" onchange="updateApiKey('${k.id}','provider',this.value)">
                 <option value="gemini" ${k.provider === 'gemini' ? 'selected' : ''}>Gemini Native API</option>
                 <option value="openai" ${k.provider === 'openai' ? 'selected' : ''}>OpenAI Compatible</option>
+                <option value="groq" ${k.provider === 'groq' ? 'selected' : ''}>Groq</option>
+                <option value="cloudflare-workers-ai" ${k.provider === 'cloudflare-workers-ai' ? 'selected' : ''}>Cloudflare Workers AI</option>
+                <option value="nvidia-nim" ${k.provider === 'nvidia-nim' ? 'selected' : ''}>NVIDIA NIM</option>
+                <option value="edenai" ${k.provider === 'edenai' ? 'selected' : ''}>Eden AI</option>
               </select>
             </div>
-            <input type="text" value="${escapeHtml(k.baseUrl)}" placeholder="Base URL" class="w-full px-2.5 py-2 rounded-xl bg-bg border border-border text-[11px] font-mono text-zinc-300 outline-none" oninput="updateApiKey('${k.id}','baseUrl',this.value)" />
+            <input type="text" value="${escapeHtml(k.baseUrl)}" placeholder="Base URL / endpoint" class="w-full px-2.5 py-2 rounded-xl bg-bg border border-border text-[11px] font-mono text-zinc-300 outline-none" oninput="updateApiKey('${k.id}','baseUrl',this.value)" />
+            <div class="text-[10px] text-zinc-500">Cloudflare Workers AI cần thay ACCOUNT_ID trong Base URL bằng Account ID của bạn.</div>
             <div class="flex gap-1.5">
               <input id="key-input-${k.id}" type="password" value="${escapeHtml(k.apiKey)}" placeholder="Dán API key vào đây..." class="flex-1 px-2.5 py-2 rounded-xl bg-bg border border-border text-xs font-mono text-white outline-none" oninput="updateApiKey('${k.id}','apiKey',this.value)" />
               <button onclick="toggleKeyVis('${k.id}')" class="px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">👁</button>
@@ -1168,11 +1173,15 @@
       if (!k) return;
       k[field] = val;
       if (field === 'provider') {
-        if (val === 'gemini' && (!k.baseUrl || k.baseUrl.includes('openai'))) {
-          k.baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
-        } else if (val === 'openai' && (!k.baseUrl || k.baseUrl.includes('googleapis'))) {
-          k.baseUrl = 'https://api.openai.com/v1';
-        }
+        const defaults = {
+          gemini: 'https://generativelanguage.googleapis.com/v1beta',
+          openai: 'https://api.openai.com/v1',
+          groq: 'https://api.groq.com/openai/v1',
+          'cloudflare-workers-ai': 'https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1',
+          'nvidia-nim': 'https://integrate.api.nvidia.com/v1',
+          edenai: 'https://api.edenai.run/v3'
+        };
+        k.baseUrl = defaults[val] || k.baseUrl || '';
         renderSettingsUI();
       }
       saveState();
@@ -1210,8 +1219,15 @@
           settings.apiKeys = data.map((k, i) => ({
             id: k.id || uid('key'),
             label: k.label || `Key ${i + 1}`,
-            provider: k.provider === 'openai' ? 'openai' : 'gemini',
-            baseUrl: k.baseUrl || (k.provider === 'openai' ? 'https://api.openai.com/v1' : 'https://generativelanguage.googleapis.com/v1beta'),
+            provider: ['gemini','openai','groq','cloudflare-workers-ai','nvidia-nim','edenai'].includes(k.provider) ? k.provider : 'gemini',
+            baseUrl: k.baseUrl || ({
+              gemini: 'https://generativelanguage.googleapis.com/v1beta',
+              openai: 'https://api.openai.com/v1',
+              groq: 'https://api.groq.com/openai/v1',
+              'cloudflare-workers-ai': 'https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1',
+              'nvidia-nim': 'https://integrate.api.nvidia.com/v1',
+              edenai: 'https://api.edenai.run/v3'
+            }[k.provider] || 'https://generativelanguage.googleapis.com/v1beta'),
             apiKey: String(k.apiKey || '')
           }));
           ensureMinApiKeys();
@@ -1867,18 +1883,79 @@
       return 'data:image/svg+xml;base64,' + btoa(binary);
     }
 
+    const agentImageRegistry = new Map();
+
+    function registerAgentImage(img, index) {
+      const seed = String(img.filename || '') + '|' + String(img.title || '') + '|' + String(img.dataUrl || '');
+      let hash = 2166136261;
+      for (let i = 0; i < seed.length; i++) hash = Math.imul(hash ^ seed.charCodeAt(i), 16777619);
+      const id = 'agent-image-' + (hash >>> 0).toString(36) + '-' + index;
+      agentImageRegistry.set(id, img);
+      return id;
+    }
+
+    async function downloadAgentImage(id, format) {
+      const imgData = agentImageRegistry.get(id);
+      if (!imgData || !imgData.dataUrl) return showToast('Không tìm thấy ảnh để chuyển đổi.');
+      const kind = String(format || 'png').toLowerCase();
+      if (kind === 'svg') {
+        const a = document.createElement('a');
+        a.href = imgData.dataUrl;
+        a.download = String(imgData.filename || 'ai-image.svg').replace(/\.[^.]+$/, '') + '.svg';
+        a.click();
+        return;
+      }
+      if (!['png', 'jpg', 'jpeg', 'webp'].includes(kind)) return showToast('Định dạng ảnh chưa được hỗ trợ.');
+      try {
+        const image = new Image();
+        image.src = imgData.dataUrl;
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = () => reject(new Error('Không đọc được ảnh SVG.'));
+        });
+        const width = Math.max(1, Math.min(4096, image.naturalWidth || 1024));
+        const height = Math.max(1, Math.min(4096, image.naturalHeight || 1024));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (kind === 'jpg' || kind === 'jpeg') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+        }
+        ctx.drawImage(image, 0, 0, width, height);
+        const mime = kind === 'jpg' || kind === 'jpeg' ? 'image/jpeg' : kind === 'webp' ? 'image/webp' : 'image/png';
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, 0.92));
+        if (!blob) throw new Error('Trình duyệt không xuất được định dạng này.');
+        const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/jpeg' ? 'jpg' : 'png';
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objectUrl;
+        a.download = String(imgData.filename || 'ai-image.svg').replace(/\.[^.]+$/, '') + '.' + ext;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+        showToast('Đã xuất ảnh ' + ext.toUpperCase() + ' (' + width + '×' + height + ').');
+      } catch (err) {
+        showToast('Lỗi chuyển định dạng: ' + err.message);
+      }
+    }
+
     function renderAgentImageGallery(images) {
       if (!Array.isArray(images) || !images.length) return '';
       return '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">' + images.map((img, index) => {
         const title = escapeHtml(img.title || ('Ảnh AI ' + (index + 1)));
-        const filename = escapeHtml(img.filename || ('ai-vector-' + (index + 1) + '.svg'));
         const src = escapeHtml(img.dataUrl || '');
+        const id = registerAgentImage(img, index);
         return '<div class="rounded-xl overflow-hidden border border-zinc-700 bg-zinc-950">' +
           '<img loading="lazy" alt="' + title + '" src="' + src + '" class="w-full h-auto block" />' +
-          '<div class="px-2.5 py-2 flex items-center justify-between gap-2 text-[11px]">' +
-          '<span class="text-zinc-300 truncate">' + title + '</span>' +
-          '<a href="' + src + '" download="' + filename + '" class="shrink-0 text-emerald-400 font-semibold">Tải SVG</a>' +
-          '</div></div>';
+          '<div class="px-2.5 py-2 space-y-2 text-[11px]">' +
+          '<div class="text-zinc-300 truncate">' + title + '</div>' +
+          '<div class="flex flex-wrap gap-1.5">' +
+          '<button onclick="downloadAgentImage(\'' + id + '\',\'svg\')" class="px-2 py-1 rounded bg-zinc-800 text-emerald-300">SVG</button>' +
+          '<button onclick="downloadAgentImage(\'' + id + '\',\'png\')" class="px-2 py-1 rounded bg-zinc-800 text-emerald-300">PNG</button>' +
+          '<button onclick="downloadAgentImage(\'' + id + '\',\'jpg\')" class="px-2 py-1 rounded bg-zinc-800 text-emerald-300">JPG</button>' +
+          '<button onclick="downloadAgentImage(\'' + id + '\',\'webp\')" class="px-2 py-1 rounded bg-zinc-800 text-emerald-300">WebP</button>' +
+          '</div></div></div>';
       }).join('') + '</div>';
     }
 
@@ -1900,9 +1977,10 @@
         keyId: options.keyId,
         model: options.model,
         messages: options.messages,
-        systemPrompt: [options.systemPrompt || '', AGENT_TOOL_SYSTEM_PROMPT].filter(Boolean).join('\n\n'),
+        systemPrompt: [options.systemPrompt || '', options.disableTools ? 'Không gọi công cụ tạo ảnh trong lượt này.' : AGENT_TOOL_SYSTEM_PROMPT].filter(Boolean).join('\\n\\n'),
         signal: options.signal
       });
+      if (options.disableTools) return { ...first, generatedImages: [] };
       const match = String(first.text || '').match(/<tool_call>\s*([\s\S]*?)\s*<\/tool_call>/i);
       let toolResult = null;
       if (match) {
@@ -1973,6 +2051,13 @@
       }
     }
 
+    function isImageCreationRequest(text) {
+      const value = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const hasAction = /\b(tao|ve|thiet ke|generate|draw|create|make|render)\b/.test(value);
+      const hasImage = /\b(anh|hinh|image|picture|poster|logo|illustration)\b/.test(value);
+      return hasAction && hasImage;
+    }
+
     async function runMultiAgentFlow(userPrompt, imageAttachments = []) {
       const chat = getCurrentChat();
       const workers = teamConfig.workers;
@@ -1994,8 +2079,12 @@
       chat.messages.push(procMsg);
       renderMessages();
 
-      const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('\n');
-      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể. TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
+      const wantsImage = isImageCreationRequest(userPrompt);
+      const workerDesc = workers.map(w => \`- \${w.name}: \${w.role}\`).join('\n');
+      const imagePlanRule = wantsImage
+        ? \`\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ \${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON.\`
+        : '';
+      const planPrompt = \`Yêu cầu người dùng:\n"\${userPrompt}"\n\nDanh sách thành viên:\n\${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa \${Math.min(workers.length, 6)} người) và chia công việc cụ thể.\${imagePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].\`;
 
       let tasks = [];
       try {
@@ -2013,10 +2102,20 @@
       }
 
       if (!Array.isArray(tasks) || !tasks.length) {
-        tasks = workers.slice(0, Math.min(3, workers.length)).map(w => ({
+        tasks = workers.slice(0, wantsImage ? workers.length : Math.min(3, workers.length)).map(w => ({
           assignee: w.name,
-          task: `Thực hiện phần ${w.role} cho yêu cầu trên.`
+          task: \`Thực hiện phần \${w.role} cho yêu cầu trên.\`
         }));
+      }
+      if (wantsImage) {
+        tasks = workers.map(w => {
+          const planned = tasks.find(t => t && t.assignee === w.name);
+          return {
+            assignee: w.name,
+            task: (planned && planned.task ? planned.task : \`Thực hiện phần \${w.role} cho yêu cầu trên.\`) +
+              \`\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng MỘT ảnh SVG độc lập, có ý tưởng và cách thể hiện riêng. Không ghép ảnh với thành viên khác. Vai trò: \${w.name} — \${w.role}.\`
+          };
+        });
       }
 
       procMsg.steps = tasks.map(t => ({ name: t.assignee, task: t.task, status: 'pending', summary: t.task }));
@@ -2041,7 +2140,7 @@
             keyId: workerObj.keyId,
             model: workerObj.model,
             messages: [{ role: 'user', content: `Yêu cầu tổng:\n${userPrompt}\n\nNhiệm vụ của bạn (${workerObj.name} - ${workerObj.role}):\n${t.task}\n\nHãy trả lời ngắn gọn, tập trung đúng phần việc của mình.`, attachments: imageAttachments }],
-            systemPrompt: `Bạn là ${workerObj.name}, chuyên trách: ${workerObj.role}.`,
+            systemPrompt: `Bạn là ${workerObj.name}, chuyên trách: ${workerObj.role}.${wantsImage ? ' BẮT BUỘC: Trong lượt này bạn phải gọi image.create_svg và tạo đúng một ảnh SVG riêng. Chọn concept khác các thành viên khác dựa trên vai trò/nhiệm vụ; không chỉ mô tả bằng chữ và không ghép nhiều ảnh thành một.' : ''}`,
             signal: activeAbortController.signal
           });
           step.status = 'done';
@@ -2091,7 +2190,8 @@
             role: 'user',
             content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\n\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.`, attachments: imageAttachments
           }],
-          systemPrompt: 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm.',
+          systemPrompt: 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm. Không tạo thêm ảnh; hãy giữ nguyên các ảnh độc lập do Worker tạo.',
+          disableTools: true,
           signal: activeAbortController.signal
         });
         procMsg.finished = true;
