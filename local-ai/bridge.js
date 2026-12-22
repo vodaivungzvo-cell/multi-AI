@@ -76,7 +76,10 @@
   }
   root.localEngine = Object.freeze({
     protocolVersion: VERSION, getStatus: status, initialize, initializeWebGpu,
-    loadWasmCore, validateModelPath, getDefaultMemoryBudgetBytes, request
+    loadWasmCore, validateModelPath, getDefaultMemoryBudgetBytes, request,
+    applyKeyboardKey: (prefix, selected, suffix, key) => wasmModule
+      ? wasmModule.local_ai_keyboard_edit(prefix, selected, suffix, key)
+      : null
   });
   global.dispatchEvent(new CustomEvent('multi-ai:local-engine-status', { detail: status() }));
   loadWasmCore().catch(() => {});
