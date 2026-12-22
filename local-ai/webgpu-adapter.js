@@ -10,7 +10,7 @@
   let state = 'not-loaded';
   let progress = { progress: 0, text: 'Chưa tải mô hình.' };
   let lastError = null;
-  let loadPromise = null;\n  let loadingModel = null;
+  let loadPromise = null;\n  let loadingModel = null;\n  let inferenceBusy = false;
 
   function publish(type) {
     global.dispatchEvent(new CustomEvent(type || 'multi-ai:local-engine-status', { detail: getStatus() }));
@@ -93,6 +93,8 @@
     const requestedTokens = Number(request.maxTokens || 160);
     const maxTokens = Math.max(32, Math.min(MAX_OUTPUT_TOKENS,
       Number.isFinite(requestedTokens) ? requestedTokens : 160));
+    if (inferenceBusy) return { ok: false, code: 'INFERENCE_BUSY', message: 'AI Local đang xử lý yêu cầu trước đó. Vui lòng chờ một chút.' };
+    inferenceBusy = true;
     try {
       const stream = await engine.chat.completions.create({
         messages: safeMessages,
@@ -110,6 +112,8 @@
       return { ok: true, requestId: request.requestId, model: modelId, content };
     } catch (error) {
       const message = String(error && error.message || error);\n      if (/GPUBuffer|external Instance reference|device lost|device was lost/i.test(message)) {\n        const failedEngine = engine; engine = null; state = 'error'; lastError = 'GPU_RESET: GPU bị đặt lại khi đang tạo phản hồi. Hãy tải lại mô hình.';\n        if (failedEngine && typeof failedEngine.unload === 'function') { try { await failedEngine.unload(); } catch (_) {} }\n        publish(); return { ok: false, code: 'GPU_DEVICE_LOST', message: lastError };\n      }\n      return { ok: false, code: 'INFERENCE_FAILED', message };
+    } finally {
+      inferenceBusy = false;
     }
   }
   global.MultiAI = global.MultiAI || {};
