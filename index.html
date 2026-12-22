@@ -2046,11 +2046,11 @@
       ].filter(Boolean).join('\n\n');
       let localRenderTimer = null;
       let pendingLocalText = '';
-      const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-12)
+      const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-6)
         .filter(m => m.id !== assistant.id && (m.role === 'user' || m.role === 'assistant'))
         .map(m => ({
           role: m.role,
-          content: String(m.modelContent || m.content || '').slice(0, 6000)
+          content: String(m.modelContent || m.content || '').slice(0, 1200)
         }))];
       try {
         const result = await window.MultiAI.localEngine.request({
@@ -2066,7 +2066,7 @@
                 assistant.content = pendingLocalText;
                 renderMessages();
                 localRenderTimer = null;
-              }, 120);
+              }, 250);
             }
           }
         });
