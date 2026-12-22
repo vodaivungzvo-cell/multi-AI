@@ -25,6 +25,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Install Rust and WASM target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Build Rust WebAssembly runtime
+        run: |
+          cargo build --manifest-path local-ai/Cargo.toml --release --target wasm32-unknown-unknown -p local-ai-core
+          cargo install wasm-bindgen-cli --locked
+          wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core local-ai/target/wasm32-unknown-unknown/release/local_ai_core.wasm
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
