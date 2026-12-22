@@ -1,50 +1,38 @@
-# Local AI Engine — Phase 1
+# Local AI Engine — runtime integration
 
-This directory contains the Rust-first foundation for the existing Multi-AI application.
+## What is integrated
 
-## Architecture
+- Rust core: bounded conversations, memory accounting, task scheduling, configuration and safe model-path validation.
+- Browser bridge: `window.MultiAI.localEngine` is the stable integration API.
+- Optional WebGPU inference adapter powered by WebLLM. It is opt-in; it does not download a model or allocate GPU memory at app startup.
+- Default model: `Qwen2-0.5B-Instruct-q4f16_1-MLC`; output is capped at 512 tokens and prompts are bounded.
+- The first model load requires a connection. WebLLM manages its own model cache; offline reuse depends on browser storage, model-cache support and whether all runtime modules are available offline.
 
-- `local-ai-core`: platform-neutral Rust library; no model runtime, network client, or provider key handling.
-- `bridge.js`: versioned browser integration seam exposed as `window.MultiAI.localEngine`.
-- Android/Linux can call the same core through a future native FFI adapter.
-- The browser build will use a future WASM adapter. The core API stays independent of browser APIs.
+## Start local inference in the browser
 
-## Phase 1 scope
+The user must explicitly start the model after opening the app:
 
-Implemented:
-- conservative low-memory configuration defaults (192 MiB engine accounting budget, 48 MiB headroom, 16 MiB cache budget, one concurrent task, 512-token initial context target);
-- atomic memory reservations released by RAII;
-- bounded priority scheduler with queue and concurrency limits;
-- safe model path and identifier validation;
-- platform/architecture capability reporting;
-- versioned browser bridge for Multi-AI.
-
-Not implemented yet:
-- model loading or inference;
-- GGUF/ONNX parsing;
-- tokenizer or KV cache;
-- Android JNI and WebAssembly bindings;
-- actual total-RAM detection and OS memory-pressure callbacks.
-
-The memory values are conservative starting budgets for engine-owned allocations, not a guarantee that a 2 GB phone can run a particular model. The next phase must measure real process memory on target devices and tune the budget accordingly.
-
-## Build and test
-
-From this directory:
-
-```sh
-cargo fmt --all -- --check
-cargo test --workspace
-cargo check --workspace --target wasm32-unknown-unknown
-cargo check --workspace --target aarch64-linux-android
+```js
+await window.MultiAI.localEngine.initializeWebGpu();
+const result = await window.MultiAI.localEngine.request({
+  requestId: Date.now(),
+  messages: [{ role: 'user', content: 'Xin chào!' }],
+  maxTokens: 256
+});
 ```
 
-## Browser API
+Listen for `multi-ai:local-engine-status` and `multi-ai:local-engine-progress` to update the UI.
 
-The bridge is loaded by the existing app and exposed as `window.MultiAI.localEngine`.
+## Device limits
 
-- `getStatus()`: reports `foundation-only` until a runtime adapter is registered.
-- `initialize(adapter)`: registers an adapter implementing `getStatus()` and `handleRequest(message)`, with protocol version 1.
-- `request(message)`: forwards a versioned request or returns `ENGINE_NOT_READY`.
+WebGPU support varies by browser, Android version and GPU driver. A 0.5B model may still exceed available GPU/system memory on low-end phones. Do not auto-load it on startup; let the user opt in and handle allocation failures. The browser adapter is not a replacement for a native Android llama.cpp/ExecuTorch backend.
 
-The bridge does not make network requests and never reads or stores API keys. Existing cloud providers and team-agent flows remain separate and unchanged.
+## Native Android next step
+
+The same bridge contract should be implemented by a JNI adapter backed by a native inference runtime. Keep model files in app-private storage, verify checksums, use memory-mapped GGUF where supported, and enforce the Rust engine memory budget. Native Android inference is not claimed as complete by this browser adapter.
+
+## Security
+
+- No API keys are accepted by the local adapter.
+- Provider calls remain in the existing cloud adapters and are never cached by the service worker.
+- Requests accept only system/user/assistant roles, with message-count and byte limits.
