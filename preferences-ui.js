@@ -26,7 +26,8 @@
       if (node) node.textContent = value;
     };
     set('#settings-modal h2', t.settings);
-    set('#stab-keys', t.keys);
+    const keyTab = document.getElementById('stab-keys');
+    if (keyTab && keyTab.firstChild) keyTab.firstChild.nodeValue = selected === 'en' ? 'API keys (' : 'API Keys (';
     set('#stab-model', t.model);
     set('#stab-adv', t.advanced);
     set('#stab-keyboard', t.keyboard);
