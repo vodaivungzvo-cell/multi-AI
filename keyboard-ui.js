@@ -66,18 +66,13 @@
       let next=rust;
       if(typeof next!=='string'){
         if(key==='BACKSPACE'&&selected==='')next=Array.from(prefix).slice(0,-1).join('')+suffix;
-        else next=prefix+(key==='SPACE'?' ':key==='ENTER'?'\\n':key)+suffix;
+        else next=prefix+(key==='SPACE'?' ':key==='ENTER'?'\n':key)+suffix;
       }
       input.value=next;selectionStart=selectionEnd=next.length;
       input.setSelectionRange(selectionStart,selectionEnd);input.dispatchEvent(new Event('input',{bubbles:true}));
     }
     function insert(value){applyEdit(value);}
     function backspace(){applyEdit('BACKSPACE');}
-    function backspace(){
-      const text=input.value;let start=Math.min(selectionStart,text.length),end=Math.min(Math.max(start,selectionEnd),text.length);
-      if(start===end&&start>0){const prev=Array.from(text.slice(0,start)).pop()||'';start-=prev.length;}
-      input.value=text.slice(0,start)+text.slice(end);selectionStart=selectionEnd=start;input.setSelectionRange(start,start);input.dispatchEvent(new Event('input',{bubbles:true}));
-    }
     let shifted=false;
     panel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
     panel.addEventListener('click',e=>{
