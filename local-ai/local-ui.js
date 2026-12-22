@@ -2,8 +2,9 @@
 (function(){
 'use strict';
 const PREF='multi-ai-local-preferences-v2', MODE='multi-ai-local-mode';
+const MODELS=[{id:'Qwen2-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2 0.5B · cân bằng · ~945 MB'},{id:'SmolLM2-360M-Instruct-q4f16_1-MLC',label:'SmolLM2 360M · siêu nhẹ · ~376 MB'},{id:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 0.5B · đa dụng · ~945 MB'},{id:'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 Coder 0.5B · lập trình · ~945 MB'},{id:'Llama-3.2-1B-Instruct-q4f16_1-MLC',label:'Llama 3.2 1B · ~879 MB'},{id:'Qwen3-0.6B-q4f16_1-MLC',label:'Qwen3 0.6B · ~1.4 GB'}];
 const DEFAULTS={model:'Qwen2-0.5B-Instruct-q4f16_1-MLC',temperature:0.35,maxTokens:160,profileName:'AI riêng của tôi',profileInstructions:''};
-function readPrefs(){try{const p={...DEFAULTS,...JSON.parse(localStorage.getItem(PREF)||'{}')};p.temperature=Math.min(1,Math.max(0,Number(p.temperature)||0.35));p.maxTokens=Math.min(256,Math.max(32,Number(p.maxTokens)||160));if(!['Qwen2-0.5B-Instruct-q4f16_1-MLC','Llama-3.2-1B-Instruct-q4f16_1-MLC'].includes(p.model))p.model=DEFAULTS.model;return p}catch(_){return {...DEFAULTS}}}
+function readPrefs(){try{const p={...DEFAULTS,...JSON.parse(localStorage.getItem(PREF)||'{}')};p.temperature=Math.min(1,Math.max(0,Number(p.temperature)||0.35));p.maxTokens=Math.min(256,Math.max(32,Number(p.maxTokens)||160));if(!MODELS.some(m=>m.id===p.model))p.model=DEFAULTS.model;return p}catch(_){return {...DEFAULTS}}}
 function mount(){
  const composer=document.querySelector('footer .max-w-4xl > div'),input=document.getElementById('prompt-input');
  if(!composer||!input||document.getElementById('multi-ai-local-toggle'))return;
@@ -38,13 +39,13 @@ function mount(){
  settings.innerHTML=`
  <label>Tên AI riêng<input id="local-profile-name" maxlength="48" placeholder="Ví dụ: Trợ lý học tập"></label>
  <label>Chỉ dẫn riêng<textarea id="local-profile-instructions" maxlength="3000" placeholder="Mục tiêu, phong cách trả lời, lĩnh vực ưu tiên..."></textarea></label>
- <label>Mô hình<select id="local-model"><option value="Qwen2-0.5B-Instruct-q4f16_1-MLC">Qwen 0.5B · nhẹ (khuyên dùng)</option><option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B · nặng hơn</option></select></label>
+ <label>Mô hình<select id="local-model">${MODELS.map(m=>'<option value="'+m.id+'">'+m.label+'</option>').join('')}</select></label>
  <label>Nhiệt độ<input id="local-temperature" type="number" min="0" max="1" step="0.05"></label>
  <label>Token tối đa<select id="local-tokens"><option>64</option><option>128</option><option>160</option><option>256</option></select></label>
  <button class="download" id="local-download">↓ Tải / chuẩn bị mô hình</button>
  <button id="local-settings-save">Lưu cài đặt</button><button id="local-settings-close">Ẩn cài đặt</button>
  <div id="local-progress-wrap" role="group" aria-label="Tiến trình tải mô hình"><div id="local-download-status" role="status" aria-live="polite" style="color:#c4b5fd">Chưa kiểm tra mô hình.</div><div id="local-progress-label">0%</div><div id="local-progress-track" role="progressbar" aria-label="Tiến trình tải mô hình" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="local-progress-fill"></div></div></div><div id="local-diagnostics">Chẩn đoán thiết bị: đang chờ kiểm tra.</div>`;
- const footer=document.querySelector('footer .max-w-4xl');footer.appendChild(settings);
+ const footer=document.querySelector('footer .max-w-4xl');\n const settingsHost=document.getElementById('local-settings-host');\n (settingsHost||footer).appendChild(settings);
  const banner=document.createElement('div');banner.id='local-mode-banner';banner.innerHTML='<b>✦ LOCAL MODE</b><span id="local-mode-status">Chưa tải mô hình</span><button id="local-settings-open" type="button" style="margin-left:auto;color:#ddd6fe">⚙ Cài đặt</button>';footer.appendChild(banner);
  const $=id=>document.getElementById(id);
  $('local-model').value=prefs.model;$('local-temperature').value=prefs.temperature;$('local-tokens').value=String(prefs.maxTokens);$('local-profile-name').value=prefs.profileName||DEFAULTS.profileName;$('local-profile-instructions').value=prefs.profileInstructions||'';
@@ -72,10 +73,10 @@ function mount(){
   try{localStorage.setItem(MODE,active?'1':'0')}catch(_){}
   toggle.setAttribute('aria-pressed',String(active));toggle.innerHTML=active?'✦ Đang dùng Local':'✦ AI Local';
   document.body.classList.toggle('local-mode',active);input.placeholder=active?'Nhập tin nhắn cho AI Local…':'Nhập yêu cầu của bạn…';
-  if(active){const s=window.MultiAI.localEngine?.getStatus?.();if(!s?.inferenceAvailable&&s?.state!=='loading')settings.classList.add('open')}
+  if(active){const s=window.MultiAI.localEngine?.getStatus?.();if(!s?.inferenceAvailable&&s?.state!=='loading'){settings.classList.add('open');document.getElementById('top-settings-button')?.click();document.getElementById('stab-local')?.click();}}
  }
  toggle.addEventListener('click',()=>applyMode(toggle.getAttribute('aria-pressed')!=='true'));
- $('local-settings-open').addEventListener('click',()=>settings.classList.toggle('open'));
+ $('local-settings-open').addEventListener('click',()=>{document.getElementById('top-settings-button')?.click();document.getElementById('stab-local')?.click();});
  $('local-settings-close').addEventListener('click',()=>settings.classList.remove('open'));
  $('local-settings-save').addEventListener('click',()=>{$('local-download-status').textContent='Đã lưu cài đặt. Tải lại mô hình nếu đổi model.';savePrefs()});
  $('local-download').addEventListener('click',async()=>{
