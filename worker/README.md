@@ -29,11 +29,13 @@ The Worker intentionally has no public API-key input route. It reads the provide
 
 ## Optional GitHub Actions deployment
 
-Add these GitHub repository secrets:
+Add these GitHub repository secrets under Settings → Secrets and variables → Actions:
 - `CLOUDFLARE_API_TOKEN`: token with permission to edit/deploy Workers.
 - `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account ID.
+- `GEMINI_API_KEY`: your Gemini API key.
+- `STUDIO_ACCESS_TOKEN`: a long, random private token you create and keep secret.
 
-Then the workflow `.github/workflows/deploy-worker.yml` can deploy the Worker when files under `worker/**` change.
+Then `.github/workflows/deploy-worker.yml` deploys the Worker and provisions the two Worker secrets automatically when the required GitHub secrets are present. Never paste these values into chat or commit them to files.
 
 ## Important notes
 
