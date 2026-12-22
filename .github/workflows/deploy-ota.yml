@@ -51,6 +51,12 @@ jobs:
           cargo install wasm-bindgen-cli --locked
           wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core local-ai/target/wasm32-unknown-unknown/release/local_ai_core.wasm
 
+      - name: Stamp OTA version into app bundle
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          printf '{"releaseType":"OTA","apkVersion":"APK xem ở GitHub Releases","otaVersion":"OTA 1.0.%s","otaSemver":"1.0.%s"}\n' "$BUILD_NUMBER" "$BUILD_NUMBER" > release-info.json
+
       - name: Install JavaScript dependencies and stage web bundle
         run: |
           npm install --no-audit --no-fund
@@ -69,9 +75,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ota-${{ github.run_number }}
-          name: Multi-AI OTA ${{ github.run_number }}
+          name: Multi-AI OTA 1.0.${{ github.run_number }}
           body: |
-            OTA_VERSION: ota-${{ github.run_number }}
+            OTA_VERSION: 1.0.${{ github.run_number }}
+            RELEASE_LABEL: OTA 1.0.${{ github.run_number }}
             COMMIT: ${{ github.sha }}
             This release contains web assets only. Native changes still require a signed APK update.
           prerelease: false
