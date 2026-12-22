@@ -17,6 +17,7 @@ This repository contains the static GitHub Pages app and an optional Cloudflare 
 3. From the repository's `worker` folder, run:
    ```sh
    wrangler secret put GEMINI_API_KEY
+   wrangler secret put STUDIO_ACCESS_TOKEN
    wrangler deploy
    ```
    Paste your Gemini API key only into the secret prompt. Never commit it to Git.
@@ -24,7 +25,7 @@ This repository contains the static GitHub Pages app and an optional Cloudflare 
    `https://vodaivungzvo-cell.github.io`
 5. Open the app → Studio → Kết nối and paste the Worker URL. Save, then test the image/TTS tools.
 
-The Worker intentionally has no public API-key input route. It reads the key from the Cloudflare secret `GEMINI_API_KEY`.
+The Worker intentionally has no public API-key input route. It reads the provider key from `GEMINI_API_KEY` and requires a separate private `STUDIO_ACCESS_TOKEN` for image, video, TTS and file-proxy routes. Enter this access token only in Studio > Ket noi settings. The health check is public and does not reveal secrets.
 
 ## Optional GitHub Actions deployment
 
