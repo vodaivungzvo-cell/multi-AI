@@ -2005,8 +2005,8 @@
         const result = await window.MultiAI.localEngine.request({
           requestId: Date.now(),
           messages: history,
-          maxTokens: 160,
-          temperature: 0.35,
+          maxTokens: window.MultiAI?.localPreferences?.maxTokens || 160,
+          temperature: window.MultiAI?.localPreferences?.temperature ?? 0.35,
           signal: activeAbortController.signal,
           onToken: (_token, fullText) => {
             assistant.content = fullText;
