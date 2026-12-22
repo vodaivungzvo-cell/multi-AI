@@ -34,6 +34,8 @@ export default {
       if (url.pathname === "/api/health" && request.method === "GET") {
         return json({ ok: true, service: "AI Team Studio Worker", version: "1.0.0" }, 200, headers);
       }
+      if (!env.STUDIO_ACCESS_TOKEN) return json({ error: "Worker access token is not configured" }, 503, headers);
+      if (request.headers.get("Authorization") !== "Bearer " + env.STUDIO_ACCESS_TOKEN) return json({ error: "Unauthorized" }, 401, headers);
       if (url.pathname === "/api/image" && request.method === "POST") {
         const body = await request.json();
         if (!validModel(body.model) || !body.model.startsWith("gemini-")) return json({ error: "Invalid image model" }, 400, headers);
