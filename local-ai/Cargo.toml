@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["crates/local-ai-core"]
+default-members = ["crates/local-ai-core"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+rust-version = "1.75"
