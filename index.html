@@ -2044,7 +2044,9 @@
         'Chỉ sử dụng các công cụ đã được ứng dụng cung cấp và cho phép. Nếu không có công cụ phù hợp, hãy nói rõ thay vì tự bịa kết quả.',
         profileInstructions ? 'CHỈ DẪN RIÊNG CỦA CHỦ SỞ HỮU:\n' + profileInstructions : ''
       ].filter(Boolean).join('\n\n');
-      let localRenderTimer = null;\n      let pendingLocalText = '';\n      const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-12)
+      let localRenderTimer = null;
+      let pendingLocalText = '';
+      const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-12)
         .filter(m => m.id !== assistant.id && (m.role === 'user' || m.role === 'assistant'))
         .map(m => ({
           role: m.role,
