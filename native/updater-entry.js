@@ -54,7 +54,9 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
         const appliedVersion = localStorage.getItem(VERSION_KEY) || '';
         state.currentVersion = nativeVersion || appliedVersion || 'Bản tích hợp';
         state.downloadPage = downloadPage; state.availableVersion = version; pendingAssetUrl = downloadUrl;
-        if (nativeVersion === version || appliedVersion === version) {
+        // Prefer the native bundle version; localStorage alone can survive a native rollback.
+        const isApplied = nativeVersion ? nativeVersion === version : appliedVersion === version;
+        if (isApplied) {
           state.state = 'up-to-date'; publish('Bạn đang dùng phiên bản mới nhất (' + version + ').');
           return { available: false, version, downloadPage };
         }
