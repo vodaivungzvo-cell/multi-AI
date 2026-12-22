@@ -60,7 +60,11 @@
       if (active && mobile()) input.setAttribute('inputmode', 'none');
       else if (originalInputMode === null) input.removeAttribute('inputmode');
       else input.setAttribute('inputmode', originalInputMode);
-      if (!active) {
+      if (active) {
+        input.setAttribute('spellcheck', 'false');
+        input.setAttribute('autocapitalize', 'off');
+        input.setAttribute('autocorrect', 'off');
+      } else {
         if (originalSpellcheck === null) input.removeAttribute('spellcheck'); else input.setAttribute('spellcheck', originalSpellcheck);
         if (originalAutocapitalize === null) input.removeAttribute('autocapitalize'); else input.setAttribute('autocapitalize', originalAutocapitalize);
         if (originalAutocorrect === null) input.removeAttribute('autocorrect'); else input.setAttribute('autocorrect', originalAutocorrect);
