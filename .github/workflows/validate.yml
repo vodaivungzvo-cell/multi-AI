@@ -45,6 +45,8 @@ jobs:
           PY
           node --check /tmp/app.js
           node --check local-ai/bridge.js
+          node --check local-ai/webgpu-adapter.js
+          node --check local-ai/local-ui.js
           node --check service-worker.js
           python - <<'PY'
           import json
