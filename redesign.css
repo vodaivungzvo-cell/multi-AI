@@ -40,3 +40,34 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 @media(min-width:900px){#chat-messages{padding-left:max(28px,calc((100vw - 1000px)/2))!important;padding-right:max(28px,calc((100vw - 1000px)/2))!important}}
 @media(prefers-reduced-motion:reduce){#chat-messages>div{animation:none!important}}
+
+
+/* Mobile-first overflow, safe-area and composer stability fixes. */
+:root{--app-safe-top:env(safe-area-inset-top,0px);--app-safe-bottom:env(safe-area-inset-bottom,0px)}
+html,body{overscroll-behavior:none}
+body{min-height:100dvh}
+.app-topbar{min-height:calc(56px + var(--app-safe-top))!important;padding-top:calc(7px + var(--app-safe-top))!important;padding-bottom:7px!important;padding-left:max(8px,env(safe-area-inset-left,0px))!important;padding-right:max(8px,env(safe-area-inset-right,0px))!important;justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.app-topbar::-webkit-scrollbar{display:none}
+.app-topbar>button:first-child,.app-mode-switch,.app-top-actions,#network-pill{flex:0 0 auto}
+.app-top-actions{min-width:max-content}
+#network-pill{margin-left:auto}
+#sub-bar{justify-content:flex-start!important;gap:12px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#sub-bar::-webkit-scrollbar{display:none}
+#sub-bar-left,#sub-bar-right{flex:0 0 auto;min-width:max-content}
+#sub-bar-right{margin-left:auto}
+footer{padding-bottom:calc(10px + var(--app-safe-bottom))!important;padding-left:max(9px,env(safe-area-inset-left,0px))!important;padding-right:max(9px,env(safe-area-inset-right,0px))!important}
+footer .max-w-4xl{width:100%;min-width:0}
+.app-composer{align-items:center!important;min-height:64px;overflow:visible!important;gap:6px!important}
+.app-composer>*{min-width:0}
+.app-composer>label{align-self:center;flex:0 0 auto}
+.app-prompt-input{min-width:0!important;width:100%;min-height:42px!important;max-height:144px!important;height:auto;overflow-y:auto!important;overflow-x:hidden;white-space:pre-wrap;overflow-wrap:anywhere;align-self:center;padding-top:10px!important;padding-bottom:10px!important;line-height:1.45!important}
+.app-composer #btn-send,.app-composer #btn-stop{align-self:center;flex:0 0 auto}
+.app-composer #multi-ai-local-toggle{flex:0 0 auto;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+#chat-messages{contain:layout style;content-visibility:auto}
+#chat-messages>div{contain:layout style}
+.modal-sheet{padding-top:var(--app-safe-top)!important;padding-bottom:var(--app-safe-bottom)!important}
+.modal-card{max-height:calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom) - 12px)!important}
+.drawer-left{padding-top:var(--app-safe-top);padding-bottom:var(--app-safe-bottom)}
+@media(max-width:520px){.app-topbar{gap:5px!important}.app-mode-switch button{padding-inline:9px!important}.app-top-actions button{padding-inline:8px!important;font-size:10px!important}#network-pill{padding:6px!important}.app-composer{gap:4px!important;padding:5px!important}.app-composer>label{padding:8px!important}.app-keyboard-toggle{padding:8px!important}.app-prompt-input{font-size:14px!important}.app-composer #multi-ai-local-toggle{font-size:10px!important;padding:8px!important}}
+@media(prefers-reduced-motion:reduce){.app-topbar,.app-composer,*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media(max-width:700px){header,footer,#sub-bar,.modal-sheet,.drawer-backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.modal-sheet{background:rgba(0,0,0,.78)!important}}
