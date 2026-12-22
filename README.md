@@ -79,3 +79,6 @@ To enable automatic OTA publishing:
 3. Push a web-layer change to `main` or run **Publish Multi-AI OTA Web Update** manually.
 
 Without that secret and the Capgo app registration, APK builds and GitHub Pages deployment still run, but OTA bundles are not published. Do not place the API token in source code.
+
+
+Native Android builds deliberately skip registering the PWA service worker. Capgo owns the native WebView bundle cache and rollback path, avoiding stale service-worker assets overriding OTA releases. The browser/PWA deployment continues to use the service worker for offline caching.
