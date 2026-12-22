@@ -48,9 +48,12 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
       - name: Install Android SDK packages
         run: |
-          command -v sdkmanager
           yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
