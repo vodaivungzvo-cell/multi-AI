@@ -82,3 +82,12 @@ Without that secret and the Capgo app registration, APK builds and GitHub Pages 
 
 
 Native Android builds deliberately skip registering the PWA service worker. Capgo owns the native WebView bundle cache and rollback path, avoiding stale service-worker assets overriding OTA releases. The browser/PWA deployment continues to use the service worker for offline caching.
+
+
+## Mobile UI and built-in chat keyboard
+
+The mobile layout supports horizontal navigation scrolling, safe-area insets, and a vertically stable composer. The in-app keyboard is scoped to the chat composer and can be configured (number row, Vietnamese accented characters, Enter behavior) from its keyboard settings. It does not replace Android's system keyboard in other apps.
+
+## Rust keyboard core
+
+The Unicode-safe text edit operation is implemented in `local-ai/crates/local-ai-core/src/keyboard.rs` and exposed to WebAssembly. The JavaScript UI calls the Rust function when the WASM module is ready and uses a local fallback during startup. This is an incremental Rust migration: the existing HTML/CSS view and WebLLM inference runtime remain separate.
