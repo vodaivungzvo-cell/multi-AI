@@ -2256,11 +2256,13 @@
           model: teamConfig.lead.model,
           messages: [{
             role: 'user',
-            content: `YÊU CẦU GỐC:\n${userPrompt}\n\nWORKSPACE CŨ CẦN GIỮ TƯƠNG THÍCH:\nTên: ${state.workspace?.name || 'Dự án mới'}\nStack: ${state.workspace?.stack || '(chưa chốt)'}\nMô tả: ${state.workspace?.brief || '(chưa có)'}\nTệp hiện có:\n${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---\n${String(f.content || '').slice(0,7000)}`).join('\n\n') || '(dự án mới)'}\n\nBÀN GIAO TỪ CÁC THÀNH VIÊN:\n${results.filter(Boolean).join('\n\n')}\n\n${wantsCode ? 'TECH LEAD: Hợp nhất thành một codebase, giải quyết xung đột, không làm mất chức năng/tệp hiện có. Kiểm tra import/export, đường dẫn, logic, bảo mật, hiệu năng và cách chạy. CHỈ TRẢ JSON THUẦN, KHÔNG MARKDOWN, theo schema {"projectName":"...","stack":"...","summary":"...","files":[{"path":"relative/file.ext","content":"FULL final file content"}],"tests":["..."],"review":["..."],"unverified":["..."]}. Bao gồm toàn bộ tệp cần thiết, không placeholder, không dấu ba chấm. Chỉ ghi test đã thực sự chạy là đạt; nếu chưa chạy ghi vào unverified.' : 'Hãy tổng hợp thành câu trả lời hoàn chỉnh, mạch lạc và đúng trọng tâm.'}`, attachments: imageAttachments
+            content: `YÊU CẦU GỐC:\n${userPrompt}\n\nWORKSPACE CŨ CẦN GIỮ TƯƠNG THÍCH:\nTên: ${state.workspace?.name || 'Dự án mới'}\nStack: ${state.workspace?.stack || '(chưa chốt)'}\nMô tả: ${state.workspace?.brief || '(chưa có)'}\nTệp hiện có:\n${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---\n${String(f.content || '').slice(0,7000)}`).join('\n\n') || '(dự án mới)'}\n\nBÀN GIAO TỪ CÁC THÀNH VIÊN:\n${results.filter(Boolean).join('\n\n')}\n\n${wantsCode ? 'TECH LEAD: Hợp nhất thành một codebase, giải quyết xung đột, không làm mất chức năng/tệp hiện có. Kiểm tra import/export, đường dẫn, logic, bảo mật, hiệu năng và cách chạy. CHỈ TRẢ JSON THUẦN, KHÔNG MARKDOWN, theo schema {"projectName":"...","stack":"...","summary":"...","files":[{"path":"relative/file.ext","content":"FULL final file content"}],"tests":["..."],"review":["..."],"unverified":["..."]}. Bao gồm toàn bộ tệp cần thiết, không placeholder, không dấu ba chấm. Chỉ ghi test đã thực sự chạy là đạt; nếu chưa chạy ghi vào unverified.' : wantsPresentation ? 'POWERPOINT LEAD: Tổng hợp các phần nội dung thành một bài trình chiếu hoàn chỉnh, mạch lạc, đúng trọng tâm, không lặp. Chỉ trả JSON THUẦN, KHÔNG MARKDOWN theo schema {"title":"Tên bài","subtitle":"Phụ đề","slides":[{"title":"Tiêu đề slide","bullets":["ý chính"],"notes":"lời thuyết trình","visualHint":"gợi ý biểu đồ/ảnh nếu cần"}]}. Tạo 8-12 slide tùy độ dài yêu cầu, gồm mở đầu, mục tiêu/bối cảnh, nội dung có trình tự, ví dụ hoặc dữ liệu được cung cấp, kết luận và nguồn tham khảo nếu có. Không bịa số liệu/nguồn, không tạo SVG, không trả mã.' : 'Hãy tổng hợp thành câu trả lời hoàn chỉnh, mạch lạc và đúng trọng tâm.'}`, attachments: imageAttachments
           }],
           systemPrompt: wantsImage
             ? 'Bạn là Đầu lĩnh và cũng là một thành viên sáng tạo độc lập. Hãy tổng hợp kết quả các Worker, đồng thời TỰ TẠO ĐÚNG MỘT ảnh SVG riêng bằng image.create_svg. Ảnh của bạn phải có ý tưởng/bố cục khác ảnh Worker; tuyệt đối không ghép các ảnh thành một ảnh. Trình bày gọn gàng, rõ ràng.'
-            : wantsCode ? 'Bạn là Tech Lead và người tích hợp cuối. Bắt buộc chỉ xuất JSON thuần hợp lệ đúng schema được yêu cầu; không markdown, không giải thích ngoài JSON. Bảo toàn dự án hiện có, loại bỏ xung đột, rà soát logic, bảo mật và khả năng chạy. Không bịa kết quả kiểm thử.' : 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm. Không cần tạo ảnh.',
+            : wantsCode ? 'Bạn là Tech Lead và người tích hợp cuối. Bắt buộc chỉ xuất JSON thuần hợp lệ đúng schema được yêu cầu; không markdown, không giải thích ngoài JSON. Bảo toàn dự án hiện có, loại bỏ xung đột, rà soát logic, bảo mật và khả năng chạy. Không bịa kết quả kiểm thử.'
+            : wantsPresentation ? 'Bạn là biên tập viên PowerPoint và chuyên gia thiết kế thông tin. Xuất đúng JSON thuần theo schema trong yêu cầu, không markdown, không SVG, không mã nguồn. Kiểm tra mạch kể chuyện, độ ngắn gọn, tính chính xác và ghi chú thuyết trình.'
+            : 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm. Không cần tạo ảnh.',
           disableTools: !wantsImage,
           forceImage: wantsImage, agentName: teamConfig.lead.name, agentRole: 'Đầu lĩnh sáng tạo', userPrompt,
           signal: activeAbortController.signal
@@ -2269,6 +2271,19 @@
         procMsg.title = `Hoàn tất đội hình (${tasks.length} thành viên + ${teamConfig.lead.name})`;
         finalMsg.loading = false;
         finalMsg.content = synthRes.text;
+        if (wantsPresentation) {
+          const deck = parsePresentationArtifact(synthRes.text);
+          if (deck) {
+            try {
+              const count = await exportPresentationPptx(deck);
+              finalMsg.content = `## Đã tạo PowerPoint: ${deck.title || 'Bài trình chiếu'}\n\n- Số slide: **${count}**\n- Tỷ lệ: **16:9**\n- Có ghi chú thuyết trình nếu AI cung cấp.\n\nTệp **.pptx** đã được tạo và gửi tải xuống. Bạn có thể mở bằng PowerPoint hoặc Google Slides.`;
+            } catch (pptError) {
+              finalMsg.content = `Đã soạn xong nội dung ${deck.slides.length} slide nhưng chưa xuất được tệp PPTX: ${pptError.message}. Hãy thử lại khi có kết nối tải thư viện PowerPoint.`;
+            }
+          } else {
+            finalMsg.content = 'Đội AI chưa trả về cấu trúc slide hợp lệ nên chưa thể xuất PowerPoint. Hãy thử lại với yêu cầu rõ số slide/chủ đề.';
+          }
+        }
         if (wantsCode) {
           const artifact = parseWorkspaceArtifact(synthRes.text);
           if (artifact?.files?.length) {
