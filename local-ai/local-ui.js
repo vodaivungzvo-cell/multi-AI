@@ -45,7 +45,9 @@ function mount(){
  <button class="download" id="local-download">↓ Tải / chuẩn bị mô hình</button>
  <button id="local-settings-save">Lưu cài đặt</button><button id="local-settings-close">Ẩn cài đặt</button>
  <div id="local-progress-wrap" role="group" aria-label="Tiến trình tải mô hình"><div id="local-download-status" role="status" aria-live="polite" style="color:#c4b5fd">Chưa kiểm tra mô hình.</div><div id="local-progress-label">0%</div><div id="local-progress-track" role="progressbar" aria-label="Tiến trình tải mô hình" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="local-progress-fill"></div></div></div><div id="local-diagnostics">Chẩn đoán thiết bị: đang chờ kiểm tra.</div>`;
- const footer=document.querySelector('footer .max-w-4xl');\n const settingsHost=document.getElementById('local-settings-host');\n (settingsHost||footer).appendChild(settings);
+ const footer=document.querySelector('footer .max-w-4xl');
+ const settingsHost=document.getElementById('local-settings-host');
+ (settingsHost||footer).appendChild(settings);
  const banner=document.createElement('div');banner.id='local-mode-banner';banner.innerHTML='<b>✦ LOCAL MODE</b><span id="local-mode-status">Chưa tải mô hình</span><button id="local-settings-open" type="button" style="margin-left:auto;color:#ddd6fe">⚙ Cài đặt</button>';footer.appendChild(banner);
  const $=id=>document.getElementById(id);
  $('local-model').value=prefs.model;$('local-temperature').value=prefs.temperature;$('local-tokens').value=String(prefs.maxTokens);$('local-profile-name').value=prefs.profileName||DEFAULTS.profileName;$('local-profile-instructions').value=prefs.profileInstructions||'';
@@ -61,7 +63,10 @@ function mount(){
   $('local-download').disabled=s.state==='loading';$('local-download').textContent=s.inferenceAvailable?'✓ Mô hình đã sẵn sàng':s.state==='loading'?'Đang tải…':'↓ Tải / chuẩn bị mô hình';
   const gpu=s.webgpuAvailable?'WebGPU: có':'WebGPU: không có';
   const storage=navigator.storage;
-  const ram=Number(navigator.deviceMemory||0);\n  const ramLabel=ram?' · RAM trình duyệt ~'+ram+' GB':' ';\n  const lowRam=ram&&ram<=4?' · Ưu tiên SmolLM2 360M hoặc Qwen2 0.5B trên máy ít RAM':'';\n  $('local-diagnostics').textContent=gpu+ramLabel+' · Runtime: '+(s.runtime||'chưa khởi tạo')+' · Trạng thái: '+(s.state||'unknown')+lowRam+(s.warning?' · '+s.warning:'');
+  const ram=Number(navigator.deviceMemory||0);
+  const ramLabel=ram?' · RAM trình duyệt ~'+ram+' GB':' ';
+  const lowRam=ram&&ram<=4?' · Ưu tiên SmolLM2 360M hoặc Qwen2 0.5B trên máy ít RAM':'';
+  $('local-diagnostics').textContent=gpu+ramLabel+' · Runtime: '+(s.runtime||'chưa khởi tạo')+' · Trạng thái: '+(s.state||'unknown')+lowRam+(s.warning?' · '+s.warning:'');
   if(storage?.estimate) storage.estimate().then(q=>{
     const used=Number(q.usage||0),quota=Number(q.quota||0);
     const fmt=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':(n/1048576).toFixed(0)+' MB';
