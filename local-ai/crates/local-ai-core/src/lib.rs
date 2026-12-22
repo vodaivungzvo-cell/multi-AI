@@ -13,7 +13,10 @@ pub mod storage;
 pub mod system;
 
 pub use config::{ConfigError, EngineConfig};
-pub use domain::{AppCommand, ChatMessage, Connectivity, Conversation, ConversationError, MessageRole, MessageState, ProviderKind};
+pub use domain::{
+    AppCommand, ChatMessage, Connectivity, Conversation, ConversationError, MessageRole,
+    MessageState, ProviderKind,
+};
 pub use memory::{MemoryBudget, MemoryBudgetError, MemoryReservation};
 pub use protocol::{EngineOperation, EngineRequest, EngineResponse, EngineStatus};
 pub use scheduler::{Priority, ScheduledTask, Scheduler, SchedulerError};
