@@ -10,3 +10,7 @@ description = "Small, platform-neutral foundation for the Multi-AI local inferen
 crate-type = ["rlib", "cdylib"]
 
 [dependencies]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+
