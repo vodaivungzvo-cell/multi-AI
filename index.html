@@ -647,6 +647,7 @@
     let activeAbortController = null;
     let isGenerating = false;
     let rotateCursor = 0;
+    const rejectedApiKeys = new Set();
 
     function loadState() {
       try {
@@ -1678,8 +1679,9 @@
 
     async function callLLMWithRetry({ keyId, model, messages, systemPrompt, signal }) {
       if (settings.demoMode) return await simulateDemoResponse(model, messages, signal);
-      const validKeys = (settings.apiKeys || []).filter(k => k && k.apiKey && k.apiKey.trim());
-      if (!validKeys.length) throw new Error('Chưa có API Key nào. Hãy vào Cài đặt thêm Key hoặc bật Demo Mode.');
+      const configuredKeys = (settings.apiKeys || []).filter(k => k && k.apiKey && k.apiKey.trim());
+      const validKeys = configuredKeys.filter(k => !rejectedApiKeys.has(k.apiKey.trim()));
+      if (!validKeys.length) throw new Error(configuredKeys.length ? 'Các API key đã bị máy chủ từ chối. Hãy thay API key trong Cài đặt hoặc bật Demo Mode.' : 'Chưa có API Key nào. Hãy vào Cài đặt thêm Key hoặc bật Demo Mode.');
 
       const primaryModel = String(model || '').trim();
       if (!primaryModel) throw new Error('Chưa cấu hình Model ID.');
@@ -1710,7 +1712,8 @@
           } catch (err) {
             lastErr = err;
             if (err.name === 'AbortError') throw err;
-            // Lỗi cấu hình/auth không nên thử lại bằng model khác; chỉ xoay/fallback với lỗi tạm thời.
+            if (/HTTP\\s*401\\b/i.test(String(err.message||''))) rejectedApiKeys.add(keyObj.apiKey.trim());
+            // Auth/config errors are not retried; rejected credentials are skipped for remaining agents.
             if (!isTransientApiError(err)) throw err;
             const hasAnotherAttempt = keyIndex < attempts.length - 1 || modelIndex < modelsToTry.length - 1;
             if (hasAnotherAttempt) await waitBeforeRetry(Math.min(700 * (keyIndex + 1), 2800), signal);
@@ -1748,7 +1751,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status}: ${(data.error && data.error.message) || res.statusText}`);
+          throw new Error(res.status === 401 ? 'HTTP 401: API key không hợp lệ hoặc đã hết hiệu lực. Hãy thay key trong Cài đặt.' : res.status === 403 ? 'HTTP 403: API key chưa có quyền dùng model/dịch vụ này.' : `HTTP ${res.status}: ${(data.error && data.error.message) || res.statusText}`);
         }
         const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
         const tokens = data.usageMetadata?.totalTokenCount || Math.ceil(text.length / 4);
@@ -1779,7 +1782,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status}: ${(data.error && data.error.message) || res.statusText}`);
+          throw new Error(res.status === 401 ? 'HTTP 401: API key không hợp lệ hoặc đã hết hiệu lực. Hãy thay key trong Cài đặt.' : res.status === 403 ? 'HTTP 403: API key chưa có quyền dùng model/dịch vụ này.' : `HTTP ${res.status}: ${(data.error && data.error.message) || res.statusText}`);
         }
         const rawContent = data.choices?.[0]?.message?.content || '';
         const text = Array.isArray(rawContent) ? rawContent.map(p => p.text || '').join('') : String(rawContent);
