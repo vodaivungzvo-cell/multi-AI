@@ -16,6 +16,12 @@
     if (!input || !toggle || !footer || document.getElementById('app-keyboard-panel')) return;
     let prefs = read(), selectionStart = input.value.length, selectionEnd = selectionStart, shifted = false;
     const originalInputMode = input.getAttribute('inputmode');
+    const originalSpellcheck = input.getAttribute('spellcheck');
+    const originalAutocapitalize = input.getAttribute('autocapitalize');
+    const originalAutocorrect = input.getAttribute('autocorrect');
+    input.setAttribute('spellcheck', 'false');
+    input.setAttribute('autocapitalize', 'off');
+    input.setAttribute('autocorrect', 'off');
     const style = document.createElement('style');
     style.textContent = [
       '#app-keyboard-panel{display:none;margin:9px 0 2px;padding:9px;border:1px solid rgba(139,92,246,.42);border-radius:18px;background:linear-gradient(145deg,#19172b,#10111c);box-shadow:0 10px 24px #0004;user-select:none;touch-action:manipulation}',
@@ -54,6 +60,11 @@
       if (active && mobile()) input.setAttribute('inputmode', 'none');
       else if (originalInputMode === null) input.removeAttribute('inputmode');
       else input.setAttribute('inputmode', originalInputMode);
+      if (!active) {
+        if (originalSpellcheck === null) input.removeAttribute('spellcheck'); else input.setAttribute('spellcheck', originalSpellcheck);
+        if (originalAutocapitalize === null) input.removeAttribute('autocapitalize'); else input.setAttribute('autocapitalize', originalAutocapitalize);
+        if (originalAutocorrect === null) input.removeAttribute('autocorrect'); else input.setAttribute('autocorrect', originalAutocorrect);
+      }
     }
     function open() {
       if (!prefs.enabled) return;
@@ -82,26 +93,25 @@
       $('app-kb-vietnamese').innerHTML = accents.map(k => '<button type="button" class="app-kb-key" data-key="' + k + '">' + (shifted ? k.toUpperCase() : k) + '</button>').join('');
     }
     function applyEdit(key) {
-      const text = input.value;
-      const start = Math.max(0, Math.min(selectionStart, text.length));
-      const end = Math.max(start, Math.min(selectionEnd, text.length));
-      const prefix = text.slice(0, start), selected = text.slice(start, end), suffix = text.slice(end);
+      // Use the browser's UTF-16 selection offsets directly. The Rust helper
+      // is not needed for key presses and must not interfere with IME state.
+      const value = input.value;
+      const start = Math.max(0, Math.min(selectionStart, value.length));
+      const end = Math.max(start, Math.min(selectionEnd, value.length));
+      const prefix = value.slice(0, start);
+      const suffix = value.slice(end);
       const insertValue = key === 'SPACE' ? ' ' : key === 'ENTER' ? '\n' : key;
-      let next = window.MultiAI?.localEngine?.applyKeyboardKey?.(prefix, selected, suffix, key);
+      let next;
       let caret;
-      if (typeof next !== 'string') {
-        if (key === 'BACKSPACE' && selected === '') {
-          const previous = Array.from(prefix).pop() || '';
-          next = prefix.slice(0, prefix.length - previous.length) + suffix;
-          caret = start - previous.length;
-        } else next = prefix + (key === 'BACKSPACE' ? '' : insertValue) + suffix;
-      }
-      if (caret === undefined) {
-        if (key === 'BACKSPACE' && selected === '') {
-          const previous = Array.from(prefix).pop() || '';
-          caret = start - previous.length;
-        } else if (key === 'BACKSPACE') caret = start;
-        else caret = start + insertValue.length;
+      if (key === 'BACKSPACE' && start === end) {
+        const previous = Array.from(prefix).pop() || '';
+        next = prefix.slice(0, prefix.length - previous.length) + suffix;
+        caret = start - previous.length;
+      } else {
+        const inserted = key === 'BACKSPACE' ? '' : insertValue;
+        const left = prefix + inserted;
+        next = (left + suffix).normalize('NFC');
+        caret = left.normalize('NFC').length;
       }
       input.value = next;
       caret = Math.max(0, Math.min(caret, next.length));
