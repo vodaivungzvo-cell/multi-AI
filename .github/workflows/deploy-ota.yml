@@ -1,0 +1,53 @@
+name: Publish Multi-AI OTA Web Update
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "redesign.css"
+      - "local-ai/**"
+      - "worker/**"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "offline.html"
+      - "icons/**"
+      - "native/**"
+      - "scripts/prepare-web.mjs"
+      - "package.json"
+      - "capacitor.config.json"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: ${{ secrets.CAPGO_TOKEN != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Build Rust WebAssembly core
+        run: |
+          cargo build --manifest-path local-ai/Cargo.toml --release --target wasm32-unknown-unknown -p local-ai-core
+          cargo install wasm-bindgen-cli --locked
+          wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core local-ai/target/wasm32-unknown-unknown/release/local_ai_core.wasm
+
+      - name: Install dependencies and stage OTA bundle
+        run: |
+          npm install --no-audit --no-fund
+          npm run prepare:web
+
+      - name: Upload signed OTA bundle to Capgo
+        run: npx @capgo/cli@latest bundle upload --channel production --path ./www
+        env:
+          CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
