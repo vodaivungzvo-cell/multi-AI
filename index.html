@@ -2004,8 +2004,8 @@
         'Bạn là ' + profileName + ', một trợ lý AI chạy trực tiếp trên thiết bị.',
         'Trả lời trung thực về giới hạn kiến thức và khả năng; không giả vờ đã truy cập Internet, tệp hoặc công cụ.',
         'Chỉ sử dụng các công cụ đã được ứng dụng cung cấp và cho phép. Nếu không có công cụ phù hợp, hãy nói rõ thay vì tự bịa kết quả.',
-        profileInstructions ? 'CHỈ DẪN RIÊNG CỦA CHỦ SỞ HỮU:\\n' + profileInstructions : ''
-      ].filter(Boolean).join('\\n\\n');
+        profileInstructions ? 'CHỈ DẪN RIÊNG CỦA CHỦ SỞ HỮU:\n' + profileInstructions : ''
+      ].filter(Boolean).join('\n\n');
       const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-12)
         .filter(m => m.id !== assistant.id && (m.role === 'user' || m.role === 'assistant'))
         .map(m => ({
@@ -2238,7 +2238,7 @@
       const followupMessages = (options.messages || []).concat([{ role: 'assistant', content: match ? match[0] : '[SVG image output generated]' }, { role: 'user', content: 'Kết quả công cụ: ' + toolResult.note + ' Hãy tiếp tục trả lời người dùng, không in lại mã SVG.' }]);
       let second = null;
       try { second = await callLLMWithRetry({ keyId: options.keyId, model: options.model, messages: followupMessages,
-        systemPrompt: [options.systemPrompt || '', AGENT_TOOL_SYSTEM_PROMPT, 'Công cụ vừa chạy thành công. Không gọi thêm công cụ trong lượt tiếp theo.'].filter(Boolean).join('\\n\\n'), signal: options.signal }); }
+        systemPrompt: [options.systemPrompt || '', AGENT_TOOL_SYSTEM_PROMPT, 'Công cụ vừa chạy thành công. Không gọi thêm công cụ trong lượt tiếp theo.'].filter(Boolean).join('\n\n'), signal: options.signal }); }
       catch (err) { if (err.name === 'AbortError') throw err; }
       return { ...(second || { ...first, text: options.forceImage ? 'Đã tạo ảnh riêng bằng công cụ hình ảnh nội bộ.' : first.text }), generatedImages: [toolResult], durationMs: (first.durationMs || 0) + (second?.durationMs || 0), tokens: (first.tokens || 0) + (second?.tokens || 0) };
     }
