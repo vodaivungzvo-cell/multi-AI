@@ -889,8 +889,7 @@
       const frame = document.getElementById('html-preview-frame');
       if (frame) {
         try { frame.contentWindow?.stop(); } catch (_) {}
-        frame.srcdoc = '<!doctype html><html><head></head><body>  <script src="./local-ai/bridge.js"></script>
-</body></html>';
+        frame.srcdoc = '<!doctype html><html><head></head><body></body></html>';
         frame.removeAttribute('srcdoc');
         frame.removeAttribute('src');
         frame.src = 'about:blank';
@@ -2581,5 +2580,6 @@
       renderMessages();
     });
   </script>
+  <script src="./local-ai/bridge.js"></script>
 </body>
 </html>
