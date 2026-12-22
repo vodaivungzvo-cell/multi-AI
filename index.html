@@ -2052,7 +2052,7 @@
       renderMessages();
       const localPrefs = window.MultiAI?.localPreferences || {};
       const profileName = String(localPrefs.profileName || 'AI riêng của tôi').slice(0, 48);
-      const profileInstructions = String(localPrefs.profileInstructions || '').slice(0, 3000);
+      const profileInstructions = String(localPrefs.profileInstructions || '').slice(0, 1500);
       const localSystemPrompt = [
         'Bạn là ' + profileName + ', một trợ lý AI chạy trực tiếp trên thiết bị.',
         'Trả lời trung thực về giới hạn kiến thức và khả năng; không giả vờ đã truy cập Internet, tệp hoặc công cụ.',
@@ -2061,7 +2061,7 @@
       ].filter(Boolean).join('\n\n');
       let localRenderTimer = null;
       let pendingLocalText = '';
-      const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-6)
+      const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-4)
         .filter(m => m.id !== assistant.id && (m.role === 'user' || m.role === 'assistant'))
         .map(m => ({
           role: m.role,
