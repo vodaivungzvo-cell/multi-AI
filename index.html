@@ -1470,6 +1470,7 @@
                         <span class="text-[10px] ${s.status === 'done' ? 'text-emerald-400' : s.status === 'error' ? 'text-red-400' : 'text-amber-300'}">${s.status === 'done' ? 'Xong' : s.status === 'error' ? 'Lỗi' : 'Đang làm...'}</span>
                       </div>
                       <div class="text-[11px] text-zinc-400 whitespace-pre-wrap">${escapeHtml(s.summary || s.task || '')}</div>
+                      ${s.images && s.images.length ? renderAgentImageGallery(s.images) : ''}
                     </div>
                   `).join('')}
                 </div>
@@ -1489,7 +1490,7 @@
               ${m.senderRole ? `<span class="text-[11px] text-zinc-500 truncate max-w-[180px]">${escapeHtml(m.senderRole)}</span>` : ''}
             </div>
             <div class="w-full sm:max-w-[92%] bg-panel border ${m.isError ? 'border-red-500/40' : isLeadFinal ? 'border-indigo-500/35' : 'border-border'} rounded-2xl rounded-tl-sm px-3.5 py-3 select-text">
-              ${m.loading ? `<div class="dot-typing py-1"><span></span><span></span><span></span></div>` : `<div class="md-body">${renderMarkdown(m.content)}</div>`}
+              ${m.loading ? `<div class="dot-typing py-1"><span></span><span></span><span></span></div>` : `<div class="md-body">${renderMarkdown(m.content)}</div>${renderAgentImageGallery(m.generatedImages)}`}
             </div>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-zinc-500 pl-1">
               ${m.model ? `<span class="font-mono text-zinc-400">${escapeHtml(m.model)}</span>` : ''}
@@ -1927,7 +1928,7 @@
         renderMessages();
 
         try {
-          const res = await callLLMWithRetry({
+          const res = await runAgentWithTools({
             keyId: workerObj.keyId,
             model: workerObj.model,
             messages: [{ role: 'user', content: `Yêu cầu tổng:\n${userPrompt}\n\nNhiệm vụ của bạn (${workerObj.name} - ${workerObj.role}):\n${t.task}\n\nHãy trả lời ngắn gọn, tập trung đúng phần việc của mình.`, attachments: imageAttachments }],
@@ -1935,8 +1936,9 @@
             signal: activeAbortController.signal
           });
           step.status = 'done';
-          step.summary = res.text;
-          results[idx] = `### ${workerObj.name} (${workerObj.role})\n${res.text}`;
+          step.summary = res.text + ((res.generatedImages || []).length ? '\nĐã tạo ' + res.generatedImages.length + ' ảnh bằng công cụ nội bộ.' : '');
+          step.images = res.generatedImages || [];
+          results[idx] = `### ${workerObj.name} (${workerObj.role})\n${res.text}${step.images.length ? '\n\n[Đã tạo ' + step.images.length + ' ảnh vector; ảnh được đính kèm trong kết quả.]' : ''}`;
         } catch (err) {
           if (err.name === 'AbortError') throw err;
           step.status = 'error';
@@ -1973,7 +1975,7 @@
       renderMessages();
 
       try {
-        const synthRes = await callLLMWithRetry({
+        const synthRes = await runAgentWithTools({
           keyId: teamConfig.lead.keyId,
           model: teamConfig.lead.model,
           messages: [{
@@ -1987,6 +1989,7 @@
         procMsg.title = `Hoàn tất đội hình (${tasks.length} thành viên + ${teamConfig.lead.name})`;
         finalMsg.loading = false;
         finalMsg.content = synthRes.text;
+        finalMsg.generatedImages = procMsg.steps.flatMap(step => step.images || []).concat(synthRes.generatedImages || []);
         finalMsg.tokens = synthRes.tokens;
         finalMsg.durationMs = synthRes.durationMs;
         finalMsg.model = synthRes.model;
