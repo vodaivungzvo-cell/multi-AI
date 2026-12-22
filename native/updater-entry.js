@@ -2,33 +2,151 @@ import { Capacitor } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 (function bootNativeUpdater() {
-  if (!Capacitor.isNativePlatform()) return;
-
   const root = window.MultiAI || (window.MultiAI = {});
-  root.isNativeShell = true;
-  root.nativeUpdater = {
-    provider: 'capgo',
-    state: 'checking',
-    lastError: null
-  };
+  const RELEASE_API = 'https://api.github.com/repos/vodaivungzvo-cell/multi-AI/releases/latest';
+  const ASSET_NAME = 'MultiAI-OTA.zip';
+  const VERSION_KEY = 'multi-ai-ota-applied-version';
 
-  // Must be called immediately so a healthy bundle is not rolled back.
+  const state = root.nativeUpdater = {
+    provider: 'github-releases',
+    state: Capacitor.isNativePlatform() ? 'checking' : 'web',
+    availableVersion: null,
+    currentVersion: null,
+    downloadPercent: 0,
+    lastError: null,
+    checkForUpdates,
+    installUpdate
+  };
+  let pendingAssetUrl = null;
+  let checking = null;
+  let installing = null;
+
+  function publish(message) {
+    const detail = { ...state, message: message || '' };
+    window.dispatchEvent(new CustomEvent('multi-ai:ota-state', { detail }));
+    const label = document.getElementById('ota-status');
+    if (label) label.textContent = message || state.lastError || state.state;
+    const install = document.getElementById('ota-install-button');
+    if (install) install.disabled = state.state !== 'available' && state.state !== 'downloaded';
+    const check = document.getElementById('ota-check-button');
+    if (check) check.disabled = state.state === 'checking' || state.state === 'downloading' || state.state === 'installing';
+    const pct = document.getElementById('ota-progress');
+    if (pct) pct.textContent = Math.round(state.downloadPercent || 0) + '%';
+  }
+
+  async function checkForUpdates() {
+    if (!Capacitor.isNativePlatform()) {
+      state.state = 'web';
+      publish('Bản web tự cập nhật qua GitHub Pages; OTA APK chỉ hoạt động trong ứng dụng Android.');
+      return { available: false, native: false };
+    }
+    if (checking) return checking;
+    checking = (async () => {
+      state.state = 'checking';
+      state.lastError = null;
+      publish('Đang kiểm tra phiên bản mới…');
+      try {
+        const response = await fetch(RELEASE_API, {
+          cache: 'no-store',
+          headers: { Accept: 'application/vnd.github+json' }
+        });
+        if (response.status === 404) {
+          state.state = 'up-to-date';
+          publish('Chưa có gói OTA nào được phát hành.');
+          return { available: false };
+        }
+        if (!response.ok) throw new Error('GitHub trả về HTTP ' + response.status);
+        const release = await response.json();
+        const asset = Array.isArray(release.assets) && release.assets.find(item => item.name === ASSET_NAME);
+        if (!asset || !/^https:\/\/github\.com\//i.test(asset.browser_download_url || '')) {
+          throw new Error('Bản phát hành mới không có gói OTA hợp lệ.');
+        }
+        const version = String(release.tag_name || '');
+        if (!/^ota-[A-Za-z0-9._-]+$/.test(version)) throw new Error('Mã phiên bản OTA không hợp lệ.');
+        state.currentVersion = localStorage.getItem(VERSION_KEY) || 'Bản tích hợp';
+        if (localStorage.getItem(VERSION_KEY) === version) {
+          state.state = 'up-to-date';
+          state.availableVersion = version;
+          publish('Ứng dụng đã ở phiên bản mới nhất (' + version + ').');
+          return { available: false, version };
+        }
+        pendingAssetUrl = asset.browser_download_url;
+        state.availableVersion = version;
+        state.state = 'available';
+        publish('Có bản cập nhật ' + version + '. Bạn có thể tải và cài ngay.');
+        return { available: true, version };
+      } catch (error) {
+        state.state = 'error';
+        state.lastError = String(error && error.message || error);
+        publish('Không kiểm tra được cập nhật: ' + state.lastError);
+        throw error;
+      } finally {
+        checking = null;
+      }
+    })();
+    return checking;
+  }
+
+  async function installUpdate() {
+    if (!Capacitor.isNativePlatform()) throw new Error('OTA APK chỉ hỗ trợ trong ứng dụng Android.');
+    if (installing) return installing;
+    if (!pendingAssetUrl || !state.availableVersion) {
+      const result = await checkForUpdates();
+      if (!result.available) return result;
+    }
+    installing = (async () => {
+      const previousVersion = localStorage.getItem(VERSION_KEY);
+      try {
+        state.state = 'downloading';
+        state.downloadPercent = 0;
+        publish('Đang tải gói cập nhật…');
+        const bundle = await CapacitorUpdater.download({
+          url: pendingAssetUrl,
+          version: state.availableVersion
+        });
+        state.state = 'installing';
+        publish('Đã tải xong. Đang kích hoạt bản cập nhật…');
+        localStorage.setItem(VERSION_KEY, state.availableVersion);
+        await CapacitorUpdater.set(bundle);
+        return { ok: true, version: state.availableVersion };
+      } catch (error) {
+        if (previousVersion) localStorage.setItem(VERSION_KEY, previousVersion);
+        else localStorage.removeItem(VERSION_KEY);
+        state.state = 'error';
+        state.lastError = String(error && error.message || error);
+        publish('Cập nhật thất bại; bản đang dùng vẫn được giữ nguyên. ' + state.lastError);
+        throw error;
+      } finally {
+        installing = null;
+      }
+    })();
+    return installing;
+  }
+
+  if (!Capacitor.isNativePlatform()) {
+    publish('Bản web tự cập nhật qua GitHub Pages.');
+    return;
+  }
+
+  // Confirm the current bundle immediately so Capgo's rollback guard is safe.
   CapacitorUpdater.notifyAppReady()
     .then(() => {
-      root.nativeUpdater.state = 'ready';
-      window.dispatchEvent(new CustomEvent('multi-ai:updater-ready'));
+      state.state = 'ready';
+      publish('Ứng dụng đã sẵn sàng. Đang kiểm tra cập nhật nền…');
+      window.setTimeout(() => checkForUpdates().catch(() => {}), 1800);
     })
     .catch((error) => {
-      root.nativeUpdater.state = 'error';
-      root.nativeUpdater.lastError = String(error?.message || error);
-      window.dispatchEvent(new CustomEvent('multi-ai:updater-error', {
-        detail: { message: root.nativeUpdater.lastError }
-      }));
+      state.state = 'error';
+      state.lastError = String(error?.message || error);
+      publish('Không xác nhận được trạng thái ứng dụng: ' + state.lastError);
     });
 
   CapacitorUpdater.addListener('downloadProgress', (event) => {
-    window.dispatchEvent(new CustomEvent('multi-ai:ota-progress', {
-      detail: { percent: Number(event?.percent) || 0 }
-    }));
+    state.downloadPercent = Math.max(0, Math.min(100, Number(event?.percent) || 0));
+    publish('Đang tải bản cập nhật… ' + Math.round(state.downloadPercent) + '%');
   }).catch(() => {});
+  window.addEventListener('multi-ai:ota-state', event => {
+    const progress = document.getElementById('ota-progress-bar');
+    if (progress) progress.style.width = (event.detail.downloadPercent || 0) + '%';
+  });
 })();
