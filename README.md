@@ -52,3 +52,8 @@ node --check worker/worker.js
 3. Keep platform adapters thin: WASM for browsers, JNI/FFI for Android and native Rust for Linux.
 4. Keep cloud networking in provider adapters; never persist API secrets in the service-worker cache.
 5. Measure memory, startup time, bundle size and responsiveness on low-end devices before raising resource limits.
+
+
+## Local inference status
+
+An opt-in browser-local inference adapter is available through WebGPU/WebLLM. It must be started explicitly with `window.MultiAI.localEngine.initializeWebGpu()`; the first model download needs Internet and compatible WebGPU hardware. Low-memory Android devices may not be able to load this model. A native Android inference backend is still a separate required phase; the browser adapter does not claim native/offline Android inference.
