@@ -2009,7 +2009,7 @@
 
     async function runAgentWithTools(options) {
       const first = await callLLMWithRetry({ keyId: options.keyId, model: options.model, messages: options.messages,
-        systemPrompt: [options.systemPrompt || '', options.disableTools ? 'Không gọi công cụ tạo ảnh trong lượt này.' : AGENT_TOOL_SYSTEM_PROMPT].filter(Boolean).join('\\n\\n'), signal: options.signal });
+        systemPrompt: [options.systemPrompt || '', options.disableTools ? 'Không gọi công cụ tạo ảnh trong lượt này.' : AGENT_TOOL_SYSTEM_PROMPT].filter(Boolean).join('\n\n'), signal: options.signal });
       if (options.disableTools) return { ...first, generatedImages: [] };
       const match = String(first.text || '').match(/<tool_call>\s*([\s\S]*?)\s*<\/tool_call>/i);
       let toolResult = null;
@@ -2096,7 +2096,7 @@
       const wantsImage = isImageCreationRequest(userPrompt);
       const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('\n');
       const imagePlanRule = wantsImage
-        ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON. Mỗi Worker chỉ tạo đúng một ảnh; Đầu lĩnh chỉ tổng hợp văn bản.`
+        ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON. Mỗi Worker chỉ tạo đúng một ảnh; Đầu lĩnh sẽ tự tạo thêm một ảnh độc lập khi tổng hợp.`
         : '';
       const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể.${imagePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
 
