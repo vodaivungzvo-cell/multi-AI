@@ -39,3 +39,5 @@ mod tests {
         assert_eq!(apply_key("a", "", "b", "ENTER"), "a\nb");
     }
 }
+
+// End of the shared keyboard editing module.
