@@ -1,14 +1,38 @@
 # AI Team Studio — Creative Studio backend
 
-This repository contains the static GitHub Pages app and an optional Cloudflare Worker API.
+Static GitHub Pages app plus an optional Cloudflare Worker for Gemini image/video/TTS requests.
 
-## What is included
+## AI chat providers
 
-- Image generation through the Gemini generateContent image response.
+The app's chat engine supports these OpenAI-compatible providers through the API Key settings panel:
+
+| Provider | Default Base URL | Example model ID |
+|---|---|---|
+| Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
+| Cloudflare Workers AI | `https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` |
+| NVIDIA NIM | `https://integrate.api.nvidia.com/v1` | `meta/llama-3.3-70b-instruct` |
+| Eden AI | `https://api.edenai.run/v3` | `openai/gpt-4o-mini` |
+
+For Cloudflare, replace `ACCOUNT_ID` in the Base URL with your Cloudflare account ID. For NVIDIA NIM, use the URL of your own NIM deployment if it differs from the hosted endpoint. Model IDs and availability depend on the provider and account. The app sends chat requests using the OpenAI-compatible `/chat/completions` format. Groq documents its compatible endpoint at `https://api.groq.com/openai/v1/chat/completions`; Cloudflare Workers AI uses `/accounts/{account_id}/ai/v1/chat/completions`; NVIDIA NIM exposes `/v1/chat/completions`; Eden AI uses `https://api.edenai.run/v3/chat/completions`.
+
+Each provider key can be added under **Cài đặt → API Keys**, choose its provider, confirm the Base URL, enter the key, then assign a model ID to the Single/Lead/Worker configuration. The Test button uses a provider-appropriate sample model. These providers are optional: the app can continue using Gemini or OpenAI-compatible endpoints.
+
+## Independent image output for teams
+
+When the user asks for an image in Multi-Agent mode:
+- Every Worker in the configured team is assigned exactly one independent SVG image task.
+- The Lead creates one additional independent image while preparing the final response.
+- The final Lead message collects the Workers' images and the Lead's own image. Thus a team of 5 agents (Lead + 4 Workers) returns 5 separate images; images are not merged into a collage.
+- Each image card can be exported as SVG, PNG, JPG/JPEG, or WebP. Raster formats are rendered in the browser with Canvas.
+
+The built-in image tool creates self-contained SVG vector artwork from model-generated markup. It does not require a separate image-generation API, but it is not a photorealistic diffusion model. The model still needs a working chat provider to produce the SVG.
+
+## Creative Studio backend
+
+- Image generation through Gemini `generateContent`.
 - Video generation through Gemini Veo long-running operations.
 - Text-to-speech through Gemini TTS.
 - Browser-side exports for Markdown, TXT, HTML, JSON, CSV, PDF, DOCX, XLSX and PPTX.
-- Existing single-agent and multi-agent chat remain available.
 
 ## Deploy the backend
 
@@ -20,27 +44,25 @@ This repository contains the static GitHub Pages app and an optional Cloudflare 
    wrangler secret put STUDIO_ACCESS_TOKEN
    wrangler deploy
    ```
-   Paste your Gemini API key only into the secret prompt. Never commit it to Git.
-4. In Cloudflare Worker settings, set `ALLOWED_ORIGIN` to the exact Pages origin:
-   `https://vodaivungzvo-cell.github.io`
-5. Open the app → Studio → Kết nối and paste the Worker URL. Save, then test the image/TTS tools.
+4. Set `ALLOWED_ORIGIN` to the exact Pages origin: `https://vodaivungzvo-cell.github.io`.
+5. Open the app → Studio → Kết nối and enter the Worker URL and the same private access token.
 
-The Worker intentionally has no public API-key input route. It reads the provider key from `GEMINI_API_KEY` and requires a separate private `STUDIO_ACCESS_TOKEN` for image, video, TTS and file-proxy routes. Enter this access token only in Studio > Ket noi settings. The health check is public and does not reveal secrets.
+The Worker reads Gemini credentials from server-side secrets and requires a separate private `STUDIO_ACCESS_TOKEN` for protected routes. Never commit API keys or access tokens to this public repository.
 
 ## Optional GitHub Actions deployment
 
 Add these GitHub repository secrets under Settings → Secrets and variables → Actions:
-- `CLOUDFLARE_API_TOKEN`: token with permission to edit/deploy Workers.
-- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account ID.
-- `GEMINI_API_KEY`: your Gemini API key.
-- `STUDIO_ACCESS_TOKEN`: a long, random private token you create and keep secret.
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+- `GEMINI_API_KEY`
+- `STUDIO_ACCESS_TOKEN`
 
-Then `.github/workflows/deploy-worker.yml` deploys the Worker and provisions the two Worker secrets automatically when the required GitHub secrets are present. Never paste these values into chat or commit them to files.
+Then the `.github/workflows/deploy-worker.yml` workflow can deploy the Worker and provision its secrets.
 
-## Important notes
+## Security and usage notes
 
-- Model availability, billing, regional availability and quotas are controlled by Google. Veo access is not guaranteed for every API account.
-- Audio tool currently creates spoken narration (TTS), not music.
-- The browser-only mode uses the Gemini key already stored in this browser's localStorage. Prefer the Worker for a shared public website.
-- The Worker has strict origin checks and validates model names and prompt sizes. Set the exact public site origin; do not use `*` for a public deployment.
-- This is a starter backend, not an unlimited free AI service. Provider usage may incur charges.
+- The four chat-provider API keys entered in the browser are stored in that browser's localStorage and sent directly to the selected provider. For a public/shared deployment, prefer a server-side proxy and do not share the browser profile or its local data.
+- Provider usage may have quotas, regional restrictions, or charges. The app does not bypass provider limits or create free provider credits.
+- Model IDs in this table are examples, not a guarantee that every account can access them.
+- The audio tool currently creates spoken narration (TTS), not music.
+- The Worker code has syntax validation but should be tested against your own live provider account before production use.
