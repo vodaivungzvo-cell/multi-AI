@@ -3,7 +3,7 @@
   'use strict';
   const PROTOCOL_VERSION = 1;
   const DEFAULT_MODEL = 'Qwen2-0.5B-Instruct-q4f16_1-MLC';
-  const MAX_OUTPUT_TOKENS = 256;\n  const SUPPORTED_MODELS = new Set(['Qwen2-0.5B-Instruct-q4f16_1-MLC','SmolLM2-360M-Instruct-q4f16_1-MLC','Qwen2.5-0.5B-Instruct-q4f16_1-MLC','Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC','Llama-3.2-1B-Instruct-q4f16_1-MLC','Qwen3-0.6B-q4f16_1-MLC']);
+  const MAX_OUTPUT_TOKENS = 256;\n  const SUPPORTED_MODELS = new Set(['Qwen2-0.5B-Instruct-q4f16_1-MLC','SmolLM2-360M-Instruct-q4f16_1-MLC','SmolLM2-360M-Instruct-q4f32_1-MLC','Qwen2.5-0.5B-Instruct-q4f16_1-MLC','Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC','Llama-3.2-1B-Instruct-q4f16_1-MLC','Qwen3-0.6B-q4f16_1-MLC','gemma3-1b-it-q4f16_1-MLC']);
   const MODEL_PREF_KEY = 'multi-ai-local-model-v1';
   let engine = null;
   let modelId = DEFAULT_MODEL;
