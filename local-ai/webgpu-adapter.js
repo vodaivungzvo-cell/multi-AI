@@ -96,11 +96,37 @@
         }
 
         const registry = webllm.prebuiltAppConfig && webllm.prebuiltAppConfig.model_list;
-        if (!SUPPORTED_MODELS.has(requestedModel) && (!Array.isArray(registry) || !registry.some(item => item.model_id === requestedModel))) {
-          throw new Error('Model ID bên ngoài không có trong registry WebLLM hiện tại. Hãy dùng model_id được WebLLM hỗ trợ.');
+        let customRecord = null;
+        try {
+          const imported = JSON.parse(global.localStorage.getItem(CUSTOM_MODELS_KEY) || '[]');
+          customRecord = Array.isArray(imported) ? imported.find(item => item && item.model_id === requestedModel) : null;
+        } catch (_) {}
+        if (customRecord) {
+          for (const key of ['model', 'model_lib']) {
+            const url = new URL(String(customRecord[key] || ''));
+            if (url.protocol !== 'https:') throw new Error('Model ngoài chỉ được tải từ HTTPS.');
+          }
+          if (!String(customRecord.model_lib).toLowerCase().includes('.wasm')) {
+            throw new Error('model_lib phải là tệp WASM được biên dịch cho MLC/WebLLM.');
+          }
+          if (!Array.isArray(registry)) throw new Error('Phiên bản WebLLM hiện tại không hỗ trợ registry model tùy chỉnh.');
+          if (!registry.some(item => item.model_id === requestedModel)) {
+            registry.push({
+              model: String(customRecord.model),
+              model_id: String(customRecord.model_id),
+              model_lib: String(customRecord.model_lib),
+              vram_required_MB: Number(customRecord.vram_required_MB) || 2048,
+              low_resource_required: !!customRecord.low_resource_required,
+              overrides: customRecord.overrides && typeof customRecord.overrides === 'object'
+                ? customRecord.overrides : { context_window_size: 2048 }
+            });
+          }
+        }
+        if (!SUPPORTED_MODELS.has(requestedModel) && !customRecord) {
+          throw new Error('Model ngoài chưa được nhập cấu hình MLC/WebLLM.');
         }
         if (Array.isArray(registry) && !registry.some(item => item.model_id === requestedModel)) {
-          throw new Error('Model tích hợp không có trong registry WebLLM hiện tại.');
+          throw new Error('Model ID không có trong registry WebLLM hiện tại. Hãy kiểm tra phiên bản hoặc cấu hình model.');
         }
 
         try {
