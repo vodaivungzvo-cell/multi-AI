@@ -115,7 +115,11 @@ impl Conversation {
         if message.id == 0 {
             return Err(ConversationError::InvalidMessageId);
         }
-        if self.messages.iter().any(|existing| existing.id == message.id) {
+        if self
+            .messages
+            .iter()
+            .any(|existing| existing.id == message.id)
+        {
             return Err(ConversationError::DuplicateMessageId);
         }
         if message.content.len() > self.max_message_bytes {
@@ -156,15 +160,24 @@ mod tests {
         let mut chat = Conversation::new(1, "test".into(), 1, 4).unwrap();
         chat.append(message(1, "okay")).unwrap();
         assert_eq!(chat.remaining_slots(), 0);
-        assert_eq!(chat.append(message(2, "next")), Err(ConversationError::HistoryFull));
+        assert_eq!(
+            chat.append(message(2, "next")),
+            Err(ConversationError::HistoryFull)
+        );
     }
 
     #[test]
     fn conversation_rejects_duplicate_and_oversized_messages() {
         let mut chat = Conversation::new(1, "test".into(), 4, 4).unwrap();
         chat.append(message(1, "one")).unwrap();
-        assert_eq!(chat.append(message(1, "two")), Err(ConversationError::DuplicateMessageId));
-        assert_eq!(chat.append(message(2, "longer")), Err(ConversationError::MessageTooLarge));
+        assert_eq!(
+            chat.append(message(1, "two")),
+            Err(ConversationError::DuplicateMessageId)
+        );
+        assert_eq!(
+            chat.append(message(2, "longer")),
+            Err(ConversationError::MessageTooLarge)
+        );
     }
 
     #[test]
