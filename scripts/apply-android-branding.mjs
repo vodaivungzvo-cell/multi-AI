@@ -8,6 +8,11 @@ let xml=fs.readFileSync(manifest,'utf8');
 if(!xml.includes('android:icon=')) throw new Error('Manifest has no launcher icon attribute');
 xml=xml.replace(/android:icon="[^"]+"/,'android:icon="@mipmap/ic_launcher"');
 xml=xml.replace(/android:roundIcon="[^"]+"/,'android:roundIcon="@mipmap/ic_launcher"');
+// Keep the activity in portrait on phones and tablets.
+xml=xml.replace(/(<activity\\b[^>]*)(>)/, (match, before, close) => {
+  if (/android:screenOrientation=/.test(before)) return before.replace(/android:screenOrientation="[^"]+"/, 'android:screenOrientation="portrait"') + close;
+  return before + ' android:screenOrientation="portrait"' + close;
+});
 fs.writeFileSync(manifest,xml);
 
 const dirs=['res/mipmap-anydpi','res/mipmap-anydpi-v26','res/drawable','res/values'];
