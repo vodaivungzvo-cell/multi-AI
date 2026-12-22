@@ -33,9 +33,9 @@
       const node=document.getElementById('local-mode-status');
       if(node) node.textContent=s?.inferenceAvailable?'Mô hình sẵn sàng · xử lý trên thiết bị':(s?.state==='loading'?'Đang khôi phục mô hình…':'Cần tải mô hình lần đầu');
     }
-    toggle.addEventListener('click',()=>{
-      const active=!toggle.getAttribute('aria-pressed')||toggle.getAttribute('aria-pressed')!=='true';
+    function applyMode(active){
       window.MultiAI=window.MultiAI||{};window.MultiAI.localMode=active;
+      try{localStorage.setItem('multi-ai-local-mode',active?'1':'0');}catch(_){}
       toggle.setAttribute('aria-pressed',String(active));
       toggle.innerHTML=active?'<span>✦</span><span>Đang dùng Local</span>':'<span>✦</span><span>AI Local</span>';
       document.body.classList.toggle('local-mode',active);
@@ -45,7 +45,9 @@
         if(!s?.inferenceAvailable && s?.state!=='loading') window.MultiAI.localEngine?.initializeWebGpu?.().catch(e=>{const n=document.getElementById('local-mode-status');if(n)n.textContent='Không thể tải: '+e.message;});
       }
       statusText();
-    });
+    }
+    toggle.addEventListener('click',()=>applyMode(toggle.getAttribute('aria-pressed')!=='true'));
+    try{if(localStorage.getItem('multi-ai-local-mode')==='1')applyMode(true);}catch(_){}
     window.addEventListener('multi-ai:local-engine-status',statusText);
     window.addEventListener('multi-ai:local-engine-progress',statusText);
     window.addEventListener('multi-ai:local-engine-restore-error',e=>{const n=document.getElementById('local-mode-status');if(n)n.textContent='Khôi phục thất bại: '+(e.detail?.message||'lỗi không rõ');});
