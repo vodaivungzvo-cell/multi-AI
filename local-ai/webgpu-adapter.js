@@ -184,13 +184,22 @@
       });
 
       let content = '';
+      let pendingDelta = '';
+      let lastEmit = Date.now();
       for await (const chunk of stream) {
         const delta = chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
         if (delta && typeof delta.content === 'string') {
           content += delta.content;
-          if (typeof request.onToken === 'function') request.onToken(delta.content, content);
+          pendingDelta += delta.content;
+          if (typeof request.onToken === 'function' &&
+              (pendingDelta.length >= 8 || Date.now() - lastEmit >= 120)) {
+            request.onToken(pendingDelta, content);
+            pendingDelta = '';
+            lastEmit = Date.now();
+          }
         }
       }
+      if (pendingDelta && typeof request.onToken === 'function') request.onToken(pendingDelta, content);
       return { ok: true, requestId: request.requestId, model: modelId, content };
     } catch (error) {
       const message = String(error && error.message || error);
