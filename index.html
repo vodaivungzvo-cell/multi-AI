@@ -1810,21 +1810,26 @@
     }
 
 
+    /*************************************************************
+     * BUILT-IN AGENT TOOLS — SVG IMAGE CREATION
+     * AI tự viết vector SVG; app kiểm tra rồi hiển thị ảnh.
+     *************************************************************/
     const AGENT_TOOL_SYSTEM_PROMPT = [
-      'Bạn có quyền gọi công cụ nội bộ của ứng dụng, không cần API tạo ảnh bên ngoài.',
-      'Công cụ hiện có: image.create_svg({title, svg}).',
-      'Khi nhiệm vụ cần hình minh họa, poster, sơ đồ, biểu đồ hoặc ảnh vector, hãy chủ động gọi công cụ.',
-      'Gọi bằng đúng định dạng duy nhất sau, không đặt trong code fence:',
+      'Bạn có quyền gọi công cụ nội bộ image.create_svg({title, svg}); không cần API tạo ảnh bên ngoài.',
+      'Khi nhiệm vụ cần minh họa, poster, sơ đồ, biểu đồ hoặc ảnh vector, hãy chủ động tạo ảnh bằng công cụ.',
+      'Để gọi công cụ, chỉ xuất đúng một khối sau, không dùng code fence:',
       '<tool_call>{"name":"image.create_svg","arguments":{"title":"Tên ảnh","svg":"<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"1024\\" height=\\"1024\\" viewBox=\\"0 0 1024 1024\\">...</svg>"}}</tool_call>',
-      'SVG phải tự chứa, có bố cục hoàn chỉnh, màu sắc, chữ dễ đọc và nền phù hợp. Không dùng URL, ảnh bên ngoài, script, foreignObject hoặc mã JavaScript.',
-      'Nếu không cần tạo ảnh, hãy trả lời bình thường. Mỗi lượt chỉ gọi tối đa một ảnh.',
-      'Sau khi công cụ chạy, hãy giải thích ngắn gọn kết quả; không in lại toàn bộ mã SVG.'
+      'SVG phải tự chứa, hoàn chỉnh, đẹp, dễ đọc; không dùng URL, ảnh bên ngoài, script, foreignObject hoặc JavaScript.',
+      'Nếu không cần ảnh thì trả lời bình thường. Mỗi lượt tối đa một ảnh. Sau khi công cụ chạy, giải thích kết quả, không in lại mã SVG.'
     ].join('\n');
 
     function sanitizeAgentSvg(source) {
       let raw = String(source || '').trim();
       const fence = String.fromCharCode(96).repeat(3);
-      if (raw.startsWith(fence)) raw = raw.slice(raw.indexOf('\n') + 1);
+      if (raw.startsWith(fence)) {
+        const newline = raw.indexOf('\n');
+        raw = newline >= 0 ? raw.slice(newline + 1) : raw.slice(3);
+      }
       if (raw.endsWith(fence)) raw = raw.slice(0, -3).trim();
       if (!raw || raw.length > 120000) throw new Error('SVG trống hoặc vượt giới hạn 120 KB.');
       const doc = new DOMParser().parseFromString(raw, 'image/svg+xml');
@@ -1838,7 +1843,9 @@
       ['script','foreignObject','iframe','object','embed','audio','video'].forEach(tag => {
         root.querySelectorAll(tag).forEach(node => node.remove());
       });
-      [root, ...root.querySelectorAll('*')].forEach(node => {
+      const allNodes = [root];
+      root.querySelectorAll('*').forEach(node => allNodes.push(node));
+      allNodes.forEach(node => {
         Array.from(node.attributes || []).forEach(attr => {
           const name = attr.name.toLowerCase();
           const value = String(attr.value || '').trim();
@@ -1881,7 +1888,7 @@
       const title = String((args && args.title) || 'Ảnh do AI tạo').slice(0, 100);
       return {
         type: 'image',
-        title,
+        title: title,
         filename: 'ai-vector-' + Date.now() + '.svg',
         dataUrl: agentSvgDataUrl(svg),
         note: 'Đã tạo ảnh vector SVG nội bộ thành công. Ảnh đã được đính kèm vào kết quả.'
@@ -1897,20 +1904,19 @@
         signal: options.signal
       });
       const match = String(first.text || '').match(/<tool_call>\s*([\s\S]*?)\s*<\/tool_call>/i);
-      if (!match) {
-        const directSvg = String(first.text || '').match(/<svg[\\s\\S]*?<\\/svg>/i);
-        if (directSvg) {
-          const directImage = await executeAgentTool('image.create_svg', { title: 'Ảnh do AI tạo', svg: directSvg[0] });
-          return { ...first, text: 'Mình đã tạo ảnh vector bằng công cụ nội bộ.', generatedImages: [directImage] };
-        }
-        return { ...first, generatedImages: [] };
+      let toolResult = null;
+      if (match) {
+        let call = null;
+        try { call = JSON.parse(match[1]); } catch (_) {}
+        if (call) toolResult = await executeAgentTool(call.name, call.arguments || {});
+      } else {
+        const directSvg = String(first.text || '').match(/<svg[\s\S]*?<\/svg>/i);
+        if (directSvg) toolResult = await executeAgentTool('image.create_svg', { title: 'Ảnh do AI tạo', svg: directSvg[0] });
       }
-      let call;
-      try { call = JSON.parse(match[1]); }
-      catch (_) { return { ...first, generatedImages: [] }; }
-      const toolResult = await executeAgentTool(call.name, call.arguments || {});
+      if (!toolResult) return { ...first, generatedImages: [] };
+
       const followupMessages = (options.messages || []).concat([
-        { role: 'assistant', content: match[0] },
+        { role: 'assistant', content: match ? match[0] : '[SVG image output generated]' },
         { role: 'user', content: 'Kết quả công cụ: ' + toolResult.note + ' Hãy tiếp tục trả lời người dùng, không in lại mã SVG.' }
       ]);
       const second = await callLLMWithRetry({
@@ -1922,7 +1928,7 @@
       });
       return {
         ...second,
-        generatedImages: toolResult.type === 'image' ? [toolResult] : [],
+        generatedImages: [toolResult],
         durationMs: (first.durationMs || 0) + (second.durationMs || 0),
         tokens: (first.tokens || 0) + (second.tokens || 0)
       };
@@ -1947,7 +1953,7 @@
         .map(m => ({ role: m.role, content: m.modelContent || m.content, attachments: m.role === 'user' ? (m.attachments || []).filter(a => a.isImage) : [] }));
 
       try {
-        const res = await callLLMWithRetry({
+        const res = await runAgentWithTools({
           keyId: settings.singleKeyId,
           model: settings.singleModel,
           messages: history,
@@ -1956,6 +1962,7 @@
         });
         placeholder.loading = false;
         placeholder.content = res.text;
+        placeholder.generatedImages = res.generatedImages || [];
         placeholder.tokens = res.tokens;
         placeholder.durationMs = res.durationMs;
         placeholder.model = res.model;
@@ -2030,7 +2037,7 @@
         renderMessages();
 
         try {
-          const res = await callLLMWithRetry({
+          const res = await runAgentWithTools({
             keyId: workerObj.keyId,
             model: workerObj.model,
             messages: [{ role: 'user', content: `Yêu cầu tổng:\n${userPrompt}\n\nNhiệm vụ của bạn (${workerObj.name} - ${workerObj.role}):\n${t.task}\n\nHãy trả lời ngắn gọn, tập trung đúng phần việc của mình.`, attachments: imageAttachments }],
@@ -2038,8 +2045,9 @@
             signal: activeAbortController.signal
           });
           step.status = 'done';
-          step.summary = res.text;
-          results[idx] = `### ${workerObj.name} (${workerObj.role})\n${res.text}`;
+          step.summary = res.text + ((res.generatedImages || []).length ? '\nĐã tạo ' + res.generatedImages.length + ' ảnh bằng công cụ nội bộ.' : '');
+          step.images = res.generatedImages || [];
+          results[idx] = `### ${workerObj.name} (${workerObj.role})\n${res.text}${step.images.length ? '\n\n[Đã tạo ' + step.images.length + ' ảnh vector; ảnh được đính kèm trong kết quả.]' : ''}`;
         } catch (err) {
           if (err.name === 'AbortError') throw err;
           step.status = 'error';
@@ -2076,7 +2084,7 @@
       renderMessages();
 
       try {
-        const synthRes = await callLLMWithRetry({
+        const synthRes = await runAgentWithTools({
           keyId: teamConfig.lead.keyId,
           model: teamConfig.lead.model,
           messages: [{
@@ -2090,6 +2098,7 @@
         procMsg.title = `Hoàn tất đội hình (${tasks.length} thành viên + ${teamConfig.lead.name})`;
         finalMsg.loading = false;
         finalMsg.content = synthRes.text;
+        finalMsg.generatedImages = procMsg.steps.flatMap(step => step.images || []).concat(synthRes.generatedImages || []);
         finalMsg.tokens = synthRes.tokens;
         finalMsg.durationMs = synthRes.durationMs;
         finalMsg.model = synthRes.model;
