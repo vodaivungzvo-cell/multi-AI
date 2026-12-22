@@ -867,6 +867,7 @@
       if (frame) {
         try { frame.contentWindow?.stop(); } catch (_) {}
         frame.srcdoc = '<!doctype html><html><head></head><body></body></html>';
+        frame.removeAttribute('srcdoc');
         frame.removeAttribute('src');
         frame.src = 'about:blank';
       }
@@ -885,7 +886,7 @@
             <div class="modal-card" style="max-width:960px; height:86vh; max-height:90vh;">
               <div class="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
                 <span class="text-sm font-bold text-white">▶ Xem trước HTML trực tiếp</span>
-                <button id="html-preview-close" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200">Đóng</button>
+                <button id="html-preview-close" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200">Đóng & dừng trang</button>
               </div>
               <iframe id="html-preview-frame" class="flex-1 w-full bg-white border-0" sandbox="allow-scripts allow-forms allow-modals"></iframe>
             </div>
@@ -2126,7 +2127,7 @@
       const imagePlanRule = wantsImage
         ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON. Mỗi Worker chỉ tạo đúng một ảnh; Đầu lĩnh sẽ tự tạo thêm một ảnh độc lập khi tổng hợp.`
         : '';
-      const codePlanRule = wantsCode ? '\\nDỰ ÁN CHUNG: Giao việc cho TẤT CẢ ' + workers.length + ' thành viên. Đầu lĩnh xác định một stack, kiến trúc, cấu trúc file, quy ước và interface dùng chung. Mỗi người chỉ làm phần tương thích của cùng codebase; không tạo ứng dụng riêng, không đổi stack, không tạo phiên bản cạnh tranh.' : '';\n      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể.${imagePlanRule}${codePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
+      const codePlanRule = wantsCode ? '\nDỰ ÁN CHUNG: Giao việc cho TẤT CẢ ' + workers.length + ' thành viên. Đầu lĩnh xác định một stack, kiến trúc, cấu trúc file, quy ước và interface dùng chung. Mỗi người chỉ làm phần tương thích của cùng codebase; không tạo ứng dụng riêng, không đổi stack, không tạo phiên bản cạnh tranh.' : '';\n      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể.${imagePlanRule}${codePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
 
       let tasks = [];
       try {
@@ -2231,11 +2232,11 @@
           model: teamConfig.lead.model,
           messages: [{
             role: 'user',
-            content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\\n\\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.${wantsCode ? '\\n\\nYÊU CẦU TÍCH HỢP CODE: Đây là MỘT codebase duy nhất. Hợp nhất mọi bàn giao, giải quyết mâu thuẫn và xuất một bản triển khai thống nhất. Không đưa nhiều phiên bản rời rạc. Nếu có nhiều file, đưa cây thư mục và đầy đủ nội dung từng file; kiểm tra import/export, tên hàm, biến, API contract và cách chạy. Không bỏ phần quan trọng; nêu rõ phần chưa chạy thử.' : ''}`, attachments: imageAttachments
+            content: `Yêu cầu gốc của người dùng:\n${userPrompt}\n\nKết quả từ các thành viên:\n${results.filter(Boolean).join('\n\n')}\n\nHãy tổng hợp thành một câu trả lời hoàn chỉnh, mạch lạc và sạch sẽ nhất cho người dùng.${wantsCode ? '\\n\\nYÊU CẦU TÍCH HỢP CODE: Đây là MỘT codebase duy nhất. Hợp nhất mọi bàn giao, giải quyết mâu thuẫn và xuất một bản triển khai thống nhất. Không đưa nhiều phiên bản rời rạc. Nếu có nhiều file, đưa cây thư mục và đầy đủ nội dung từng file; kiểm tra import/export, tên hàm, biến, API contract và cách chạy. Không bỏ phần quan trọng; nêu rõ phần chưa chạy thử.' : ''}`, attachments: imageAttachments
           }],
           systemPrompt: wantsImage
             ? 'Bạn là Đầu lĩnh và cũng là một thành viên sáng tạo độc lập. Hãy tổng hợp kết quả các Worker, đồng thời TỰ TẠO ĐÚNG MỘT ảnh SVG riêng bằng image.create_svg. Ảnh của bạn phải có ý tưởng/bố cục khác ảnh Worker; tuyệt đối không ghép các ảnh thành một ảnh. Trình bày gọn gàng, rõ ràng.'
-            : 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm. Không cần tạo ảnh.',
+            : wantsCode ? 'Bạn là Tech Lead tích hợp. Chỉ xuất MỘT giải pháp/codebase thống nhất với các file và interface đồng bộ; không đưa code rời rạc từ từng AI. Không khẳng định đã chạy test nếu chưa thực sự chạy.' : 'Bạn là Đầu lĩnh tổng hợp. Trình bày gọn gàng, rõ ràng, đúng trọng tâm. Không cần tạo ảnh.',
           disableTools: !wantsImage,
           forceImage: wantsImage, agentName: teamConfig.lead.name, agentRole: 'Đầu lĩnh sáng tạo', userPrompt,
           signal: activeAbortController.signal
