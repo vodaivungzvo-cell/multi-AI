@@ -1992,15 +1992,26 @@
         chat.messages.push({ id: uid('msg'), role: 'assistant', senderName: 'AI Local', content: 'Mô hình Local chưa sẵn sàng. Hãy bật AI Local và chờ mô hình khôi phục hoặc tải lần đầu.' });
         renderMessages(); saveState(); return;
       }
-      const assistant = { id: uid('msg'), role: 'assistant', senderName: 'AI Local · ' + (info.model || 'WebGPU'), content: 'Đang suy nghĩ…' };
+      const assistant = { id: uid('msg'), role: 'assistant', senderName: (window.MultiAI?.localPreferences?.profileName || 'AI Local') + ' · ' + (info.model || 'WebGPU'), content: 'Đang suy nghĩ…' };
       chat.messages.push(assistant);
       activeAbortController = new AbortController();
       setGeneratingUI(true);
       renderMessages();
-      const history = chat.messages.slice(-12).filter(m => m.id !== assistant.id && (m.role === 'user' || m.role === 'assistant')).map(m => ({
-        role: m.role,
-        content: String(m.modelContent || m.content || '').slice(0, 6000)
-      }));
+      const localPrefs = window.MultiAI?.localPreferences || {};
+      const profileName = String(localPrefs.profileName || 'AI riêng của tôi').slice(0, 48);
+      const profileInstructions = String(localPrefs.profileInstructions || '').slice(0, 3000);
+      const localSystemPrompt = [
+        'Bạn là ' + profileName + ', một trợ lý AI chạy trực tiếp trên thiết bị.',
+        'Trả lời trung thực về giới hạn kiến thức và khả năng; không giả vờ đã truy cập Internet, tệp hoặc công cụ.',
+        'Chỉ sử dụng các công cụ đã được ứng dụng cung cấp và cho phép. Nếu không có công cụ phù hợp, hãy nói rõ thay vì tự bịa kết quả.',
+        profileInstructions ? 'CHỈ DẪN RIÊNG CỦA CHỦ SỞ HỮU:\\n' + profileInstructions : ''
+      ].filter(Boolean).join('\\n\\n');
+      const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-12)
+        .filter(m => m.id !== assistant.id && (m.role === 'user' || m.role === 'assistant'))
+        .map(m => ({
+          role: m.role,
+          content: String(m.modelContent || m.content || '').slice(0, 6000)
+        }))];
       try {
         const result = await window.MultiAI.localEngine.request({
           requestId: Date.now(),
