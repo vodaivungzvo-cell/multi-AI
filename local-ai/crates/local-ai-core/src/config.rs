@@ -60,7 +60,8 @@ impl EngineConfig {
     }
 
     pub fn usable_memory_bytes(&self) -> usize {
-        self.memory_budget_bytes.saturating_sub(self.reserved_headroom_bytes)
+        self.memory_budget_bytes
+            .saturating_sub(self.reserved_headroom_bytes)
     }
 }
 
