@@ -1,7 +1,7 @@
 /* Offline-first shell. Cloud API requests are deliberately never cached. */
-const VERSION = "multi-ai-shell-v15";
+const VERSION = "multi-ai-shell-v16";
 const SHELL_CACHE = VERSION;
-const RUNTIME_CACHE = "multi-ai-runtime-v15";
+const RUNTIME_CACHE = "multi-ai-runtime-v16";
 const SHELL_FILES = [
   "./",
   "./index.html",
