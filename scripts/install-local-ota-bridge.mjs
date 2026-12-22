@@ -119,7 +119,7 @@ class LocalOtaBridgePlugin : Plugin() {
       }
       server?.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
       val ret = JSObject()
-      ret.put("url", "http://127.0.0.1:${server?.listeningPort}/ota-$token.zip")
+      ret.put("url", "http://127.0.0.1:\${server?.listeningPort}/ota-$token.zip")
       ret.put("fileName", uri.lastPathSegment ?: "MultiAI-OTA.zip")
       ret.put("size", target.length())
       ret.put("version", detectedVersion)
