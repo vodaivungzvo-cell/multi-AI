@@ -35,8 +35,10 @@
     if (!global.MultiAI || typeof global.MultiAI.createWebGpuLocalAdapter !== 'function') {
       await import('./webgpu-adapter.js');
     }
-    const candidate = global.MultiAI.createWebGpuLocalAdapter();
-    adapter = candidate; // Expose loading/progress state before awaiting model downloads.
+    const candidate = adapter && typeof adapter.load === 'function'
+      ? adapter
+      : global.MultiAI.createWebGpuLocalAdapter();
+    adapter = candidate; // Reuse one engine adapter so model switches unload the previous GPU context.
     publishStatus();
     try {
       await candidate.load(options || {});
