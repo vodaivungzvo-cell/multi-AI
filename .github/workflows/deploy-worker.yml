@@ -9,27 +9,30 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      STUDIO_ACCESS_TOKEN: ${{ secrets.STUDIO_ACCESS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - name: Deploy Worker when all credentials are configured
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.GEMINI_API_KEY != '' && secrets.STUDIO_ACCESS_TOKEN != '' }}
+        if: ${{ env.CF_API_TOKEN != '' && env.CF_ACCOUNT_ID != '' && env.GEMINI_API_KEY != '' && env.STUDIO_ACCESS_TOKEN != '' }}
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ env.CF_API_TOKEN }}
+          accountId: ${{ env.CF_ACCOUNT_ID }}
           workingDirectory: worker
           command: deploy
       - name: Install Wrangler and set private provider secrets
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.GEMINI_API_KEY != '' && secrets.STUDIO_ACCESS_TOKEN != '' }}
+        if: ${{ env.CF_API_TOKEN != '' && env.CF_ACCOUNT_ID != '' && env.GEMINI_API_KEY != '' && env.STUDIO_ACCESS_TOKEN != '' }}
         working-directory: worker
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          STUDIO_ACCESS_TOKEN: ${{ secrets.STUDIO_ACCESS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ env.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ env.CF_ACCOUNT_ID }}
         run: |
-          npx --yes wrangler@4 secret put GEMINI_API_KEY <<< "$GEMINI_API_KEY"
-          npx --yes wrangler@4 secret put STUDIO_ACCESS_TOKEN <<< "$STUDIO_ACCESS_TOKEN"
+          printf '%s' "$GEMINI_API_KEY" | npx --yes wrangler@4 secret put GEMINI_API_KEY
+          printf '%s' "$STUDIO_ACCESS_TOKEN" | npx --yes wrangler@4 secret put STUDIO_ACCESS_TOKEN
       - name: Explain missing credentials
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' || secrets.CLOUDFLARE_ACCOUNT_ID == '' || secrets.GEMINI_API_KEY == '' || secrets.STUDIO_ACCESS_TOKEN == '' }}
+        if: ${{ env.CF_API_TOKEN == '' || env.CF_ACCOUNT_ID == '' || env.GEMINI_API_KEY == '' || env.STUDIO_ACCESS_TOKEN == '' }}
         run: echo "Add CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, GEMINI_API_KEY and STUDIO_ACCESS_TOKEN repository secrets to enable Worker deployment."
