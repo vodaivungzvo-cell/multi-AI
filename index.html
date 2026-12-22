@@ -1757,6 +1757,38 @@
     }
 
     async function callLLMWithRetry({ keyId, model, messages, systemPrompt, signal }) {
+      // When offline, route the existing single/agent flow through the already-loaded local model.
+      // The Local AI panel remains opt-in; this branch never downloads a model automatically.
+      if (!navigator.onLine && window.MultiAI?.localEngine) {
+        const localStatus = window.MultiAI.localEngine.getStatus();
+        if (localStatus?.inferenceAvailable) {
+          if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+          if (messages.some(message => (message.attachments || []).some(file => file.isImage))) {
+            throw new Error('AI Local hiện chỉ xử lý văn bản; ảnh đính kèm cần kết nối AI Cloud.');
+          }
+          const localMessages = [];
+          if (systemPrompt) localMessages.push({ role: 'system', content: String(systemPrompt) });
+          messages.forEach(message => {
+            if (['system', 'user', 'assistant'].includes(message.role)) {
+              localMessages.push({ role: message.role, content: String(message.content || '') });
+            }
+          });
+          const started = performance.now();
+          const localResult = await window.MultiAI.localEngine.request({
+            requestId: Date.now(),
+            messages: localMessages,
+            maxTokens: Math.min(512, Number(settings.maxOutputTokens) || 256),
+            temperature: Number.isFinite(Number(settings.temperature)) ? Number(settings.temperature) : 0.6
+          });
+          if (!localResult.ok) throw new Error(localResult.message || 'AI Local không thể xử lý yêu cầu.');
+          return {
+            text: localResult.content,
+            tokens: localResult.usage?.total_tokens || Math.ceil(localResult.content.length / 4),
+            durationMs: Math.round(performance.now() - started),
+            model: 'local:' + (localResult.model || 'WebGPU')
+          };
+        }
+      }
       if (settings.demoMode) return await simulateDemoResponse(model, messages, signal);
       const configuredKeys = (settings.apiKeys || []).filter(k => k && k.apiKey && k.apiKey.trim());
       const validKeys = configuredKeys.filter(k => !rejectedApiKeys.has(k.apiKey.trim()));
