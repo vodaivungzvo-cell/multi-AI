@@ -2121,11 +2121,12 @@
       renderMessages();
 
       const wantsImage = isImageCreationRequest(userPrompt);
+      const wantsCode = isCodeCreationRequest(userPrompt);
       const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('\n');
       const imagePlanRule = wantsImage
         ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON. Mỗi Worker chỉ tạo đúng một ảnh; Đầu lĩnh sẽ tự tạo thêm một ảnh độc lập khi tổng hợp.`
         : '';
-      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể.${imagePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
+      const codePlanRule = wantsCode ? '\\nDỰ ÁN CHUNG: Giao việc cho TẤT CẢ ' + workers.length + ' thành viên. Đầu lĩnh xác định một stack, kiến trúc, cấu trúc file, quy ước và interface dùng chung. Mỗi người chỉ làm phần tương thích của cùng codebase; không tạo ứng dụng riêng, không đổi stack, không tạo phiên bản cạnh tranh.' : '';\n      const planPrompt = `Yêu cầu người dùng:\n"${userPrompt}"\n\nDanh sách thành viên:\n${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa ${Math.min(workers.length, 6)} người) và chia công việc cụ thể.${imagePlanRule}${codePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
 
       let tasks = [];
       try {
