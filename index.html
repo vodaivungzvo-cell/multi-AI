@@ -1724,7 +1724,7 @@
       chat.messages = chat.messages.slice(0, userIdx + 1);
       saveState();
       renderMessages();
-      executeFlow(promptText, imageAttachments);
+      if (window.MultiAI?.localMode) executeLocalChat(promptText); else executeFlow(promptText, imageAttachments);
     }
 
     /*************************************************************
