@@ -180,7 +180,7 @@ public class LocalOtaBridgePlugin extends Plugin {
       while ((entry = zip.getNextEntry()) != null) {
         entries++;
         if (entries > 20000) throw new Exception("ZIP có quá nhiều tệp.");
-        String name = entry.getName().replace('\\\\', '/');
+        String name = entry.getName().replace('\\', '/');
         if (name.startsWith("/") || name.matches("^[A-Za-z]:.*") || java.util.Arrays.asList(name.split("/")).contains("..")) {
           throw new Exception("ZIP chứa đường dẫn không an toàn.");
         }
