@@ -29,7 +29,7 @@ jobs:
         run: |
           cargo build --manifest-path local-ai/Cargo.toml --release --target wasm32-unknown-unknown -p local-ai-core
           cargo install wasm-bindgen-cli --locked
-          wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core target/wasm32-unknown-unknown/release/local_ai_core.wasm
+          wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core local-ai/target/wasm32-unknown-unknown/release/local_ai_core.wasm
       - name: Check Android target
         working-directory: local-ai
         run: cargo check --workspace --target aarch64-linux-android
