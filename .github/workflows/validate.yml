@@ -47,6 +47,8 @@ jobs:
           node --check local-ai/bridge.js
           node --check local-ai/webgpu-adapter.js
           node --check local-ai/local-ui.js
+          node --check keyboard-ui.js
+          node --check scripts/apply-android-branding.mjs
           node --check service-worker.js
           python - <<'PY'
           import json
