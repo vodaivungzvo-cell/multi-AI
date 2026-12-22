@@ -2080,11 +2080,11 @@
       renderMessages();
 
       const wantsImage = isImageCreationRequest(userPrompt);
-      const workerDesc = workers.map(w => \`- \${w.name}: \${w.role}\`).join('\n');
+      const workerDesc = workers.map(w => `- \${w.name}: \${w.role}`).join('\n');
       const imagePlanRule = wantsImage
-        ? \`\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ \${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON.\`
+        ? `\nQUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ \${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON.`
         : '';
-      const planPrompt = \`Yêu cầu người dùng:\n"\${userPrompt}"\n\nDanh sách thành viên:\n\${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa \${Math.min(workers.length, 6)} người) và chia công việc cụ thể.\${imagePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].\`;
+      const planPrompt = `Yêu cầu người dùng:\n"\${userPrompt}"\n\nDanh sách thành viên:\n\${workerDesc}\n\nHãy chọn các thành viên phù hợp nhất (tối đa \${Math.min(workers.length, 6)} người) và chia công việc cụ thể.\${imagePlanRule} TRẢ VỀ DUY NHẤT JSON dạng mảng: [{"assignee":"Tên thành viên","task":"Mô tả việc ngắn gọn"}].`;
 
       let tasks = [];
       try {
@@ -2104,7 +2104,7 @@
       if (!Array.isArray(tasks) || !tasks.length) {
         tasks = workers.slice(0, wantsImage ? workers.length : Math.min(3, workers.length)).map(w => ({
           assignee: w.name,
-          task: \`Thực hiện phần \${w.role} cho yêu cầu trên.\`
+          task: `Thực hiện phần \${w.role} cho yêu cầu trên.`
         }));
       }
       if (wantsImage) {
@@ -2112,8 +2112,8 @@
           const planned = tasks.find(t => t && t.assignee === w.name);
           return {
             assignee: w.name,
-            task: (planned && planned.task ? planned.task : \`Thực hiện phần \${w.role} cho yêu cầu trên.\`) +
-              \`\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng MỘT ảnh SVG độc lập, có ý tưởng và cách thể hiện riêng. Không ghép ảnh với thành viên khác. Vai trò: \${w.name} — \${w.role}.\`
+            task: (planned && planned.task ? planned.task : `Thực hiện phần \${w.role} cho yêu cầu trên.`) +
+              `\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng MỘT ảnh SVG độc lập, có ý tưởng và cách thể hiện riêng. Không ghép ảnh với thành viên khác. Vai trò: \${w.name} — \${w.role}.`
           };
         });
       }
