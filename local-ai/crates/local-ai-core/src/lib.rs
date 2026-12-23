@@ -9,6 +9,7 @@ pub mod domain;
 pub mod keyboard;
 pub mod memory;
 pub mod protocol;
+pub mod performance;
 pub mod scheduler;
 pub mod storage;
 pub mod system;
