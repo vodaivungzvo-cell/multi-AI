@@ -1680,6 +1680,17 @@ ${m.content}
       if (el) el.classList.toggle('hidden');
     }
 
+    let messageRenderLimit = 40;
+    function loadOlderMessages() {
+      const box = document.getElementById('chat-messages');
+      if (!box) return;
+      const oldHeight = box.scrollHeight;
+      const oldTop = box.scrollTop;
+      messageRenderLimit += 40;
+      renderMessages();
+      box.scrollTop = box.scrollHeight - oldHeight + oldTop;
+    }
+
     function renderMessages() {
       const box = document.getElementById('chat-messages');
       const chat = getCurrentChat();
@@ -1708,7 +1719,9 @@ ${m.content}
         return;
       }
 
-      box.innerHTML = chat.messages.map((m, idx) => {
+      const visibleMessages = chat.messages.slice(-messageRenderLimit);
+      const hiddenMessageCount = Math.max(0, chat.messages.length - visibleMessages.length);
+      box.innerHTML = (hiddenMessageCount ? '<div class="max-w-4xl mx-auto text-center"><button onclick="loadOlderMessages()" class="px-3 py-2 rounded-xl bg-panel border border-border text-[11px] text-zinc-400">Tải thêm ' + Math.min(40, hiddenMessageCount) + ' tin nhắn cũ</button></div>' : '') + visibleMessages.map((m, idx) => {
         if (m.role === 'user') {
           return `
             <div class="flex flex-col items-end gap-1 max-w-4xl mx-auto">
