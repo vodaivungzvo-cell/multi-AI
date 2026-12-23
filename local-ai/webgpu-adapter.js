@@ -46,6 +46,27 @@
   let loadPromise = null;
   let loadingModel = null;
   let inferenceBusy = false;
+  let engineWorker = null;
+  let idleUnloadTimer = null;
+  const IDLE_UNLOAD_MS = LOW_MEMORY_MODE ? 90000 : 180000;
+
+  function clearIdleUnload() {
+    if (idleUnloadTimer) global.clearTimeout(idleUnloadTimer);
+    idleUnloadTimer = null;
+  }
+
+  function scheduleIdleUnload() {
+    clearIdleUnload();
+    if (!engine || inferenceBusy) return;
+    idleUnloadTimer = global.setTimeout(async function () {
+      idleUnloadTimer = null;
+      if (!engine || inferenceBusy) return;
+      await unloadCurrentEngine();
+      state = 'suspended';
+      progress = { progress: 0, text: 'Đã tạm giải phóng GPU khi không sử dụng. Model vẫn được giữ trong bộ nhớ đệm.' };
+      publish();
+    }, IDLE_UNLOAD_MS);
+  }
 
   function publish(type) {
     global.dispatchEvent(new CustomEvent(type || 'multi-ai:local-engine-status', { detail: getStatus() }));
@@ -67,10 +88,16 @@
   }
 
   async function unloadCurrentEngine() {
+    clearIdleUnload();
     const previous = engine;
+    const worker = engineWorker;
     engine = null;
+    engineWorker = null;
     if (previous && typeof previous.unload === 'function') {
       try { await previous.unload(); } catch (_) {}
+    }
+    if (worker) {
+      try { worker.terminate(); } catch (_) {}
     }
   }
 
@@ -106,9 +133,9 @@
       try {
         await unloadCurrentEngine();
         const webllm = await import('https://esm.sh/@mlc-ai/web-llm@0.2.89');
-        const create = webllm.CreateMLCEngine || webllm.createMLCEngine;
+        const create = webllm.CreateWebWorkerMLCEngine;
         if (typeof create !== 'function') {
-          throw new Error('Thư viện WebLLM không có hàm tạo engine tương thích.');
+          throw new Error('Phiên bản WebLLM không hỗ trợ Web Worker. Không chạy suy luận trên luồng giao diện để tránh treo ứng dụng.');
         }
 
         const registry = webllm.prebuiltAppConfig && webllm.prebuiltAppConfig.model_list;
@@ -157,16 +184,26 @@
           }
         } catch (_) {}
 
-        const createdEngine = await create(requestedModel, {
-          initProgressCallback: function (next) {
-            progress = {
-              progress: Math.max(0, Math.min(1, Number(next && next.progress || 0))),
-              text: String(next && next.text || 'Đang tải dữ liệu mô hình…')
-            };
-            publish('multi-ai:local-engine-progress');
-          }
+        const worker = new Worker(new URL('./local-ai/webgpu-worker.js', global.document.baseURI), {
+          type: 'module',
+          name: 'multi-ai-local-inference'
         });
-
+        let createdEngine;
+        try {
+          createdEngine = await create(worker, requestedModel, {
+            initProgressCallback: function (next) {
+              progress = {
+                progress: Math.max(0, Math.min(1, Number(next && next.progress || 0))),
+                text: String(next && next.text || 'Đang tải dữ liệu mô hình…')
+              };
+              publish('multi-ai:local-engine-progress');
+            }
+          });
+        } catch (workerError) {
+          try { worker.terminate(); } catch (_) {}
+          throw workerError;
+        }
+        engineWorker = worker;
         engine = createdEngine;
         modelId = requestedModel;
         state = 'ready';
@@ -177,6 +214,7 @@
           }
         } catch (_) {}
         publish();
+        scheduleIdleUnload();
         return getStatus();
       } catch (error) {
         await unloadCurrentEngine();
@@ -200,6 +238,13 @@
   }
 
   async function handleRequest(request) {
+    if (!engine && state === 'suspended') {
+      try {
+        await load({ model: modelId });
+      } catch (error) {
+        return { ok: false, code: 'MODEL_RELOAD_FAILED', status: getStatus(), message: 'Không thể đánh thức model từ bộ nhớ đệm: ' + String(error && error.message || error) };
+      }
+    }
     if (!engine) {
       return { ok: false, code: 'MODEL_NOT_LOADED', status: getStatus(), message: 'Hãy tải mô hình cục bộ trước.' };
     }
@@ -230,6 +275,7 @@
       Number.isFinite(requestedTokens) ? requestedTokens : 96));
 
     inferenceBusy = true;
+    clearIdleUnload();
     try {
       const stream = await engine.chat.completions.create({
         messages: safeMessages,
@@ -269,6 +315,7 @@
       return { ok: false, code: 'INFERENCE_FAILED', message };
     } finally {
       inferenceBusy = false;
+      scheduleIdleUnload();
     }
   }
 
