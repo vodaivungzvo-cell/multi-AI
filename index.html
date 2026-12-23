@@ -2052,10 +2052,10 @@ export function runTask() {
       let textForModel = rawText;
       const textFiles = attachedCopy.filter(a => !a.isImage);
       if (textFiles.length) {
-        textForModel += `\\n\\n` + textFiles.map(f => `--- File: ${f.name} ---
-\\`\\`\\`
+        textForModel += `\n\n` + textFiles.map(f => `--- File: ${f.name} ---
+\`\`\`
 ${f.content}
-\\`\\`\\``).join('\\n\\n');
+\`\`\``).join('\n\n');
       }
 
       chat.messages.push({
