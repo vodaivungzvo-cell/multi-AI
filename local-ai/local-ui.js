@@ -133,7 +133,8 @@ function mount(){
   try{localStorage.setItem(MODE,active?'1':'0')}catch(_){}
   toggle.setAttribute('aria-pressed',String(active));toggle.innerHTML=active?'✦ Đang dùng Local':'✦ AI Local';
   document.body.classList.toggle('local-mode',active);input.placeholder=active?'Nhập tin nhắn cho AI Local…':'Nhập yêu cầu của bạn…';
-  if(active){const s=window.MultiAI.localEngine?.getStatus?.();if(!s?.inferenceAvailable&&s?.state!=='loading'){settings.classList.add('open');document.getElementById('top-settings-button')?.click();document.getElementById('stab-local')?.click();}}
+  if(active){const s=window.MultiAI.localEngine?.getStatus?.();if(!s?.inferenceAvailable&&s?.state!=='loading'&&s?.state!=='suspended'){settings.classList.add('open');document.getElementById('top-settings-button')?.click();document.getElementById('stab-local')?.click();}}
+  else if(window.MultiAI.localEngine?.suspend){window.MultiAI.localEngine.suspend().catch(()=>{});}
  }
  toggle.addEventListener('click',()=>applyMode(toggle.getAttribute('aria-pressed')!=='true'));
  $('local-settings-open').addEventListener('click',()=>{document.getElementById('top-settings-button')?.click();document.getElementById('stab-local')?.click();});
