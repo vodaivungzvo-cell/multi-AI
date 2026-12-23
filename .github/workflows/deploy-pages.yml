@@ -40,25 +40,8 @@ jobs:
           cargo build --manifest-path local-ai/Cargo.toml --release --target wasm32-unknown-unknown -p local-ai-core
           cargo install wasm-bindgen-cli --locked
           wasm-bindgen --target web --out-dir local-ai/pkg --out-name local_ai_core local-ai/target/wasm32-unknown-unknown/release/local_ai_core.wasm
-      - name: Stamp OTA version into app bundle
-        env:
-          BUILD_NUMBER: ${{ github.run_number }}
-        run: |
-          printf '{"releaseType":"OTA","apkVersion":"APK xem ở GitHub Releases","otaVersion":"OTA 1.0.%s","otaSemver":"1.0.%s"}\n' "$BUILD_NUMBER" "$BUILD_NUMBER" > release-info.json
-
-      - name: Prepare web app and OTA bootstrap
+      - name: Prepare web app
         run: npm run prepare:web
-      - name: Publish direct-download OTA bundle
-        env:
-          OTA_VERSION: 1.0.${{ github.run_number }}
-        run: |
-          mkdir -p /tmp/multiai-ota
-          (cd www && zip -qr /tmp/multiai-ota/MultiAI-OTA.zip .)
-          mkdir -p www/ota
-          cp /tmp/multiai-ota/MultiAI-OTA.zip www/ota/MultiAI-OTA.zip
-          cat > www/ota/latest.json <<EOF
-          {"version":"${OTA_VERSION}","label":"OTA ${OTA_VERSION}","type":"OTA","url":"https://vodaivungzvo-cell.github.io/multi-AI/ota/MultiAI-OTA.zip","downloadPage":"https://github.com/vodaivungzvo-cell/multi-AI/releases"}
-          EOF
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
