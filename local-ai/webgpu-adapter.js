@@ -237,6 +237,15 @@
     }
   }
 
+  async function suspend() {
+    if (inferenceBusy) return { ok: false, code: 'INFERENCE_BUSY', message: 'Đang tạo phản hồi; sẽ giải phóng GPU sau khi hoàn tất.' };
+    await unloadCurrentEngine();
+    state = 'suspended';
+    progress = { progress: 0, text: 'GPU đã được giải phóng. Model vẫn nằm trong bộ nhớ đệm.' };
+    publish();
+    return { ok: true, status: getStatus() };
+  }
+
   async function handleRequest(request) {
     if (!engine && state === 'suspended') {
       try {
@@ -321,6 +330,6 @@
 
   global.MultiAI = global.MultiAI || {};
   global.MultiAI.createWebGpuLocalAdapter = function () {
-    return { getStatus, load, handleRequest, getLastError: function () { return lastError; } };
+    return { getStatus, load, handleRequest, suspend, getLastError: function () { return lastError; } };
   };
 })(window);
