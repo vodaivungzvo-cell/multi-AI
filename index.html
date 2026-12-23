@@ -2713,9 +2713,7 @@ ${(artifact.review || []).map(x => '- ' + x).join('\\n') || '- Chưa có báo c�
 ### Chưa xác minh
 ${(artifact.unverified || []).map(x => '- ' + x).join('\\n') || '- Chưa có thông tin.'}`;
           } else {
-            finalMsg.content += '
-
-> Lead chưa trả JSON tệp hợp lệ; nội dung vẫn được giữ trong chat nhưng chưa tự động lưu vào Workspace.';
+            finalMsg.content += '\n\n> Lead chưa trả JSON tệp hợp lệ; nội dung vẫn được giữ trong chat nhưng chưa tự động lưu vào Workspace.';
           }
         }
         finalMsg.generatedImages = procMsg.steps.flatMap(step => step.images || []).concat(synthRes.generatedImages || []);
