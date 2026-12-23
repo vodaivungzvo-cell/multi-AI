@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'www');
@@ -30,18 +29,8 @@ function copyTree(source, destination, relative = '') {
 }
 copyTree(root, out);
 
-await build({
-  entryPoints: [path.join(root, 'native/updater-entry.js')],
-  bundle: true,
-  platform: 'browser',
-  format: 'iife',
-  target: ['es2020'],
-  outfile: path.join(out, 'updater.js'),
-  sourcemap: false,
-  minify: true
-});
 
 if (!fs.existsSync(path.join(out, 'index.html'))) {
   throw new Error('Web staging failed: www/index.html is missing.');
 }
-console.log('Prepared www/ web bundle for PWA, OTA and Capacitor.');
+console.log('Prepared www/ web bundle for PWA and Capacitor.');
