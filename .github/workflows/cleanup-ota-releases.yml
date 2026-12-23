@@ -1,0 +1,36 @@
+name: One-time cleanup of legacy OTA releases
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/cleanup-ota-releases.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove all legacy ota-* GitHub Releases and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release list --repo "$REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName' |
+          while IFS= read -r tag; do
+            [[ "$tag" =~ ^ota-[0-9]+$ ]] || continue
+            echo "Deleting legacy OTA release: $tag"
+            gh release delete "$tag" --repo "$REPOSITORY" --yes --cleanup-tag
+          done
+
+          gh api --paginate "repos/$REPOSITORY/tags?per_page=100" --jq '.[].name' |
+          while IFS= read -r tag; do
+            [[ "$tag" =~ ^ota-[0-9]+$ ]] || continue
+            echo "Deleting orphan OTA tag: $tag"
+            gh api --repo "$REPOSITORY" --method DELETE "repos/$REPOSITORY/git/refs/tags/$tag" || true
+          done
