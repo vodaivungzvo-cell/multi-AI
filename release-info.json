@@ -1,6 +1,4 @@
 {
-  "releaseType": "SOURCE",
-  "apkVersion": "APK chưa phát hành",
-  "otaVersion": "OTA chưa phát hành",
-  "otaSemver": ""
+  "releaseType": "APK",
+  "apkVersion": "APK chưa phát hành"
 }
