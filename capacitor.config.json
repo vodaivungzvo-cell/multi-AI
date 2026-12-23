@@ -3,13 +3,6 @@
   "appName": "Multi-AI",
   "webDir": "www",
   "bundledWebRuntime": false,
-  "plugins": {
-    "CapacitorUpdater": {
-      "autoUpdate": false,
-      "resetWhenUpdate": true,
-      "appReadyTimeout": 10000
-    }
-  },
   "android": {
     "allowMixedContent": false
   }
