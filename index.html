@@ -2131,8 +2131,8 @@ ${f.content}
     async function executeLocalChat(promptText) {
       const chat = getCurrentChat();
       const info = window.MultiAI?.localEngine?.getStatus?.();
-      if (!info || !info.inferenceAvailable) {
-        chat.messages.push({ id: uid('msg'), role: 'assistant', senderName: 'AI Local', content: 'Mô hình Local chưa sẵn sàng. Hãy bật AI Local và chờ mô hình khôi phục hoặc tải lần đầu.' });
+      if (!info || (!info.inferenceAvailable && info.state !== 'suspended')) {
+        chat.messages.push({ id: uid('msg'), role: 'assistant', senderName: 'AI Local', content: 'Mô hình Local chưa sẵn sàng. Hãy tải mô hình trước khi gửi tin nhắn.' });
         renderMessages(); saveState(); return;
       }
       const assistant = { id: uid('msg'), role: 'assistant', senderName: (window.MultiAI?.localPreferences?.profileName || 'AI Local') + ' · ' + (info.model || 'WebGPU'), content: 'Đang suy nghĩ…' };
