@@ -2862,8 +2862,7 @@ ${workerReport || '(Chưa có thành viên nào trả kết quả.)'}`;
       status.textContent='Đang gửi yêu cầu tạo ảnh...'; out.innerHTML='';
       try {
         const model=document.getElementById('studio-image-model').value, ratio=document.getElementById('studio-image-ratio').value;
-        const data=await studioRequest('/api/image',{model,prompt,aspectRatio:ratio,action:'generateContent',body:{contents:[{parts:[{text:prompt+'
-Aspect ratio: '+ratio}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}}});
+        const data=await studioRequest('/api/image',{model,prompt,aspectRatio:ratio,action:'generateContent',body:{contents:[{parts:[{text:prompt+'\nAspect ratio: '+ratio}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}}});
         const parts=data.candidates?.[0]?.content?.parts||data.images||[];
         const imagePart=parts.find(p=>p.inlineData?.data)||parts.find(p=>p.data);
         if(!imagePart) throw new Error('API không trả về dữ liệu ảnh. Kiểm tra model và quyền truy cập.');
