@@ -4,18 +4,20 @@
 
   const PROTOCOL_VERSION = 1;
   const DEVICE_RAM = Number(global.navigator && global.navigator.deviceMemory || 0);
-  const LOW_MEMORY_MODE = (DEVICE_RAM > 0 && DEVICE_RAM <= 4) || global.localStorage.getItem('multi-ai-low-memory-mode') === '1';
+  const DEVICE_THREADS = Number(global.navigator && global.navigator.hardwareConcurrency || 4);
+  const RUST_PROFILE = global.MultiAI?.localEngine?.getPerformanceProfile?.() || null;
+  const LOW_MEMORY_MODE = RUST_PROFILE?.tier === 'low' || (DEVICE_RAM > 0 && DEVICE_RAM <= 4) || DEVICE_THREADS <= 4 || global.localStorage.getItem('multi-ai-low-memory-mode') === '1';
   const DEFAULT_MODEL = LOW_MEMORY_MODE ? 'SmolLM2-360M-Instruct-q4f16_1-MLC' : 'Qwen2-0.5B-Instruct-q4f16_1-MLC';
-  const MAX_OUTPUT_TOKENS = LOW_MEMORY_MODE ? 96 : 160;
+  const MAX_OUTPUT_TOKENS = Number(RUST_PROFILE?.maxOutputTokens) || (LOW_MEMORY_MODE ? 64 : 128);
   const MODEL_PREF_KEY = 'multi-ai-local-model-v1';
   const CUSTOM_MODELS_KEY = 'multi-ai-local-custom-models-v1';
   const LOCAL_PREF_KEY = 'multi-ai-local-preferences-v2';
   function preferredContextWindow() {
     try {
       const prefs = JSON.parse(global.localStorage.getItem(LOCAL_PREF_KEY) || '{}');
-      const requested = Number(prefs.contextWindow || (LOW_MEMORY_MODE ? 1024 : 2048));
-      return Math.max(512, Math.min(LOW_MEMORY_MODE ? 1024 : 4096, requested || 1024));
-    } catch (_) { return LOW_MEMORY_MODE ? 1024 : 2048; }
+      const requested = Number(prefs.contextWindow || RUST_PROFILE?.contextWindow || (LOW_MEMORY_MODE ? 1024 : 2048));
+      return Math.max(512, Math.min(LOW_MEMORY_MODE ? 1024 : 2048, requested || 1024));
+    } catch (_) { return Number(RUST_PROFILE?.contextWindow) || (LOW_MEMORY_MODE ? 1024 : 2048); }
   }
   const SUPPORTED_MODELS = new Set([
     'Qwen2-0.5B-Instruct-q4f16_1-MLC',
@@ -49,7 +51,7 @@
   let engineWorker = null;
   let idleUnloadTimer = null;
   let suspensionPromise = null;
-  const IDLE_UNLOAD_MS = LOW_MEMORY_MODE ? 45000 : 90000;
+  const IDLE_UNLOAD_MS = Number(RUST_PROFILE?.idleUnloadMs) || (LOW_MEMORY_MODE ? 45000 : 90000);
 
   function clearIdleUnload() {
     if (idleUnloadTimer) global.clearTimeout(idleUnloadTimer);
@@ -266,8 +268,9 @@
       return { ok: false, code: 'MODEL_NOT_LOADED', status: getStatus(), message: 'Hãy tải mô hình cục bộ trước.' };
     }
     const messages = Array.isArray(request && request.messages) ? request.messages : null;
-    if (!messages || messages.length === 0 || messages.length > 32) {
-      return { ok: false, code: 'INVALID_MESSAGES', message: 'Cần từ 1 đến 32 tin nhắn.' };
+    const historyLimit = Number(RUST_PROFILE?.historyMessages) || (LOW_MEMORY_MODE ? 4 : 8);
+    if (!messages || messages.length === 0 || messages.length > historyLimit + 1) {
+      return { ok: false, code: 'INVALID_MESSAGES', message: 'Lịch sử vượt giới hạn an toàn của thiết bị (' + historyLimit + ' lượt).' };
     }
 
     const safeMessages = [];
@@ -277,7 +280,8 @@
         return { ok: false, code: 'INVALID_MESSAGE', message: 'Vai trò hoặc nội dung tin nhắn không hợp lệ.' };
       }
       totalChars += item.content.length;
-      if (item.content.length > (LOW_MEMORY_MODE ? 2400 : 4000) || totalChars > (LOW_MEMORY_MODE ? 4200 : 7000)) {
+      const promptLimit = Number(RUST_PROFILE?.maxPromptChars) || (LOW_MEMORY_MODE ? 2800 : 7000);
+      if (item.content.length > promptLimit || totalChars > promptLimit) {
         return { ok: false, code: 'PROMPT_TOO_LARGE', message: 'Nội dung quá dài với cấu hình Local AI tốc độ cao. Hãy rút gọn lịch sử hoặc dùng mô hình lớn hơn.' };
       }
       safeMessages.push({ role: item.role, content: item.content });
@@ -287,7 +291,7 @@
       return { ok: false, code: 'INFERENCE_BUSY', message: 'AI Local đang xử lý yêu cầu trước đó. Vui lòng chờ một chút.' };
     }
 
-    const requestedTokens = Number(request.maxTokens || (LOW_MEMORY_MODE ? 64 : 96));
+    const requestedTokens = Number(request.maxTokens || MAX_OUTPUT_TOKENS);
     const maxTokens = Math.max(32, Math.min(MAX_OUTPUT_TOKENS,
       Number.isFinite(requestedTokens) ? requestedTokens : 96));
 
