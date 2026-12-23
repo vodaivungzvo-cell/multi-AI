@@ -1793,7 +1793,8 @@ ${m.content}
       const row = Array.from(box.querySelectorAll('[data-message-id]')).find(node => node.dataset.messageId === messageId);
       const bubble = row && row.querySelector('.assistant-message-bubble');
       if (!bubble) return;
-      bubble.innerHTML = '<div class="md-body">' + renderMarkdown(content || '') + '</div>';
+      bubble.innerHTML = '<div class="md-body"></div>';
+      bubble.firstElementChild.textContent = content || '';
       const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
       if (nearBottom) box.scrollTop = box.scrollHeight;
     }
