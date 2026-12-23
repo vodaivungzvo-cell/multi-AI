@@ -70,7 +70,7 @@ jobs:
         env:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          printf '{"releaseType":"APK","apkVersion":"APK 1.0.%s","otaVersion":"OTA chưa phát hành","otaSemver":""}\n' "$BUILD_NUMBER" > release-info.json
+          printf '{"releaseType":"APK","apkVersion":"APK 1.0.%s"}\n' "$BUILD_NUMBER" > release-info.json
 
       - name: Stage web app
         run: npm run prepare:web
