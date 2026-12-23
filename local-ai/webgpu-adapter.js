@@ -48,6 +48,7 @@
   let inferenceBusy = false;
   let engineWorker = null;
   let idleUnloadTimer = null;
+  let suspensionPromise = null;
   const IDLE_UNLOAD_MS = LOW_MEMORY_MODE ? 90000 : 180000;
 
   function clearIdleUnload() {
@@ -61,10 +62,7 @@
     idleUnloadTimer = global.setTimeout(async function () {
       idleUnloadTimer = null;
       if (!engine || inferenceBusy) return;
-      await unloadCurrentEngine();
-      state = 'suspended';
-      progress = { progress: 0, text: 'Đã tạm giải phóng GPU khi không sử dụng. Model vẫn được giữ trong bộ nhớ đệm.' };
-      publish();
+      await suspend();
     }, IDLE_UNLOAD_MS);
   }
 
@@ -239,16 +237,26 @@
 
   async function suspend() {
     if (inferenceBusy) return { ok: false, code: 'INFERENCE_BUSY', message: 'Đang tạo phản hồi; sẽ giải phóng GPU sau khi hoàn tất.' };
-    await unloadCurrentEngine();
-    state = 'suspended';
-    progress = { progress: 0, text: 'GPU đã được giải phóng. Model vẫn nằm trong bộ nhớ đệm.' };
-    publish();
-    return { ok: true, status: getStatus() };
+    if (suspensionPromise) return suspensionPromise;
+    suspensionPromise = (async function () {
+      if (loadPromise) { try { await loadPromise; } catch (_) {} }
+      if (inferenceBusy) return { ok: false, code: 'INFERENCE_BUSY', message: 'Đang tạo phản hồi; sẽ giải phóng GPU sau khi hoàn tất.' };
+      state = 'suspended';
+      progress = { progress: 0, text: 'Đang giải phóng GPU; model vẫn nằm trong bộ nhớ đệm.' };
+      publish();
+      await unloadCurrentEngine();
+      progress = { progress: 0, text: 'GPU đã được giải phóng. Model vẫn nằm trong bộ nhớ đệm.' };
+      publish();
+      return { ok: true, status: getStatus() };
+    })();
+    try { return await suspensionPromise; }
+    finally { suspensionPromise = null; }
   }
 
   async function handleRequest(request) {
     if (!engine && state === 'suspended') {
       try {
+        if (suspensionPromise) await suspensionPromise;
         await load({ model: modelId });
       } catch (error) {
         return { ok: false, code: 'MODEL_RELOAD_FAILED', status: getStatus(), message: 'Không thể đánh thức model từ bộ nhớ đệm: ' + String(error && error.message || error) };
