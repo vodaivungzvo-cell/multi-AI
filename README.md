@@ -69,21 +69,6 @@ Run **Actions → Build Multi-AI Android APKs → Run workflow** or push a code 
 
 The Android project is generated during CI from `capacitor.config.json`; no generated Gradle project is committed. Web assets are staged into `www/` and bundled into the APK. The same staged bundle is deployed to GitHub Pages.
 
-## OTA web updates
-
-The app includes `@capgo/capacitor-updater` and calls `notifyAppReady()` on native startup so a failed web bundle can roll back. OTA can update HTML, CSS, JavaScript and web assets; native Kotlin/Java, Capacitor plugins, permissions and native configuration still require a new APK.
-
-To enable automatic OTA publishing:
-1. Create the app `com.vodaivungzvo.multiai` in the Capgo dashboard.
-2. Add a GitHub Actions repository secret named `CAPGO_TOKEN`.
-3. Push a web-layer change to `main` or run **Publish Multi-AI OTA Web Update** manually.
-
-Without that secret and the Capgo app registration, APK builds and GitHub Pages deployment still run, but OTA bundles are not published. Do not place the API token in source code.
-
-
-Native Android builds deliberately skip registering the PWA service worker. Capgo owns the native WebView bundle cache and rollback path, avoiding stale service-worker assets overriding OTA releases. The browser/PWA deployment continues to use the service worker for offline caching.
-
-
 ## Mobile UI and built-in chat keyboard
 
 The mobile layout supports horizontal navigation scrolling, safe-area insets, and a vertically stable composer. The in-app keyboard is scoped to the chat composer and can be configured (number row, Vietnamese accented characters, Enter behavior) from its keyboard settings. It does not replace Android's system keyboard in other apps.
@@ -91,3 +76,8 @@ The mobile layout supports horizontal navigation scrolling, safe-area insets, an
 ## Rust keyboard core
 
 The Unicode-safe text edit operation is implemented in `local-ai/crates/local-ai-core/src/keyboard.rs` and exposed to WebAssembly. The JavaScript UI calls the Rust function when the WASM module is ready and uses a local fallback during startup. This is an incremental Rust migration: the existing HTML/CSS view and WebLLM inference runtime remain separate.
+
+
+## Manual APK updates and chat backups
+
+App updates are distributed as Android APK releases. Install a newer APK manually from the GitHub Releases page. The app can export all conversations to a JSON archive and import that archive later; importing merges conversations and preserves existing local chats.
