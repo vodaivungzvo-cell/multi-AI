@@ -4,7 +4,9 @@
 const PREF='multi-ai-local-preferences-v2', MODE='multi-ai-local-mode';
 const LOW_RAM_MODEL='SmolLM2-360M-Instruct-q4f16_1-MLC';
 const DEVICE_RAM=Number(navigator.deviceMemory||0);
-const LOW_RAM_DEVICE=DEVICE_RAM>0&&DEVICE_RAM<=4;
+const DEVICE_THREADS=Number(navigator.hardwareConcurrency||4);
+const RUST_PROFILE=window.MultiAI?.localEngine?.getPerformanceProfile?.()||null;
+const LOW_RAM_DEVICE=(DEVICE_RAM>0&&DEVICE_RAM<=4)||DEVICE_THREADS<=4||RUST_PROFILE?.tier==='low';
 const LOW_RAM_ENABLED=LOW_RAM_DEVICE||localStorage.getItem('multi-ai-low-memory-mode')==='1';
 const MODELS=[{id:'Qwen2-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2 0.5B · cân bằng · ~945 MB'},{id:'SmolLM2-360M-Instruct-q4f16_1-MLC',label:'SmolLM2 360M · siêu nhẹ · ~376 MB'},{id:'SmolLM2-360M-Instruct-q4f32_1-MLC',label:'SmolLM2 360M · tương thích rộng · ~580 MB'},{id:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 0.5B · đa dụng · ~945 MB'},{id:'Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 Coder 0.5B · lập trình · ~945 MB'},{id:'Llama-3.2-1B-Instruct-q4f16_1-MLC',label:'Llama 3.2 1B · ~879 MB'},{id:'Qwen3-0.6B-q4f16_1-MLC',label:'Qwen3 0.6B · ~1.4 GB'},{id:'gemma3-1b-it-q4f16_1-MLC',label:'Gemma 3 1B · ~711 MB'},{id:'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 1.5B · đa dụng · ~1.63 GB'},{id:'Qwen2.5-3B-Instruct-q4f16_1-MLC',label:'Qwen2.5 3B · chất lượng cao · ~2.5 GB'},{id:'Llama-3.2-3B-Instruct-q4f16_1-MLC',label:'Llama 3.2 3B · ~2.26 GB'},{id:'SmolLM2-1.7B-Instruct-q4f16_1-MLC',label:'SmolLM2 1.7B · ~1.77 GB'},{id:'SmolLM2-135M-Instruct-q0f32-MLC',label:'SmolLM2 135M · siêu nhẹ · ~720 MB'},{id:'Qwen2-1.5B-Instruct-q4f16_1-MLC',label:'Qwen2 1.5B · ~1.6 GB'},{id:'Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 Coder 1.5B · lập trình · ~1.6 GB'},{id:'Qwen2.5-Math-1.5B-Instruct-q4f16_1-MLC',label:'Qwen2.5 Math 1.5B · toán học · ~1.6 GB'},{id:'Qwen3-1.7B-q4f16_1-MLC',label:'Qwen3 1.7B · ~1.9 GB'},{id:'gemma-2-2b-it-q4f16_1-MLC',label:'Gemma 2 2B · ~1.9 GB'}];
 const DEFAULTS={model:LOW_RAM_ENABLED?LOW_RAM_MODEL:'Qwen2-0.5B-Instruct-q4f16_1-MLC',temperature:0.3,maxTokens:LOW_RAM_ENABLED?64:96,contextWindow:LOW_RAM_ENABLED?1024:2048,profileName:'AI riêng của tôi',profileInstructions:''};
@@ -120,12 +122,14 @@ function mount(){
   const storage=navigator.storage;
   const ram=Number(navigator.deviceMemory||0);
   const ramLabel=ram?' · RAM trình duyệt ~'+ram+' GB':' ';
+  const profile=window.MultiAI?.localEngine?.getPerformanceProfile?.()||RUST_PROFILE;
   const lowRam=LOW_RAM_ENABLED?' · Chế độ RAM thấp: ưu tiên model 360M, tối đa 64 token':' · Ưu tiên model 360M–0.5B trên máy ít RAM';
-  $('local-diagnostics').textContent=gpu+ramLabel+' · Runtime: '+(s.runtime||'chưa khởi tạo')+' · Trạng thái: '+(s.state||'unknown')+lowRam+(s.warning?' · '+s.warning:'');
+  const rustLimits=profile?' · Rust '+profile.tier+' · context '+profile.contextWindow+' · output '+profile.maxOutputTokens+' · history '+profile.historyMessages:'';
+  $('local-diagnostics').textContent=gpu+ramLabel+' · Runtime: '+(s.runtime||'chưa khởi tạo')+' · Trạng thái: '+(s.state||'unknown')+lowRam+rustLimits+(s.warning?' · '+s.warning:'');
   if(storage?.estimate) storage.estimate().then(q=>{
     const used=Number(q.usage||0),quota=Number(q.quota||0);
     const fmt=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':(n/1048576).toFixed(0)+' MB';
-    $('local-diagnostics').textContent=gpu+ramLabel+' · Bộ nhớ web: '+fmt(used)+(quota?' / '+fmt(quota):'')+' · '+(s.state||'unknown')+lowRam+(s.warning?' · '+s.warning:'');
+    $('local-diagnostics').textContent=gpu+ramLabel+' · Bộ nhớ web: '+fmt(used)+(quota?' / '+fmt(quota):'')+' · '+(s.state||'unknown')+lowRam+rustLimits+(s.warning?' · '+s.warning:'');
   }).catch(()=>{});
  }
  function applyMode(active){
