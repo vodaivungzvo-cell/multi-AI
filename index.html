@@ -2102,9 +2102,7 @@ ${f.content}
         'Chỉ sử dụng các công cụ đã được ứng dụng cung cấp và cho phép. Nếu không có công cụ phù hợp, hãy nói rõ thay vì tự bịa kết quả.',
         profileInstructions ? 'CHỈ DẪN RIÊNG CỦA CHỦ SỞ HỮU:
 ' + profileInstructions : ''
-      ].filter(Boolean).join('
-
-');
+      ].filter(Boolean).join('\\n\\n');
       let localRenderTimer = null;
       let pendingLocalText = '';
       const history = [{ role: 'system', content: localSystemPrompt }, ...chat.messages.slice(-4)
@@ -2177,8 +2175,7 @@ ${f.content}
       '<tool_call>{"name":"image.create_svg","arguments":{"title":"Tên ảnh","svg":"<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"1024\\" height=\\"1024\\" viewBox=\\"0 0 1024 1024\\">...</svg>"}}</tool_call>',
       'SVG phải tự chứa, hoàn chỉnh, đẹp, dễ đọc; không dùng URL, ảnh bên ngoài, script, foreignObject hoặc JavaScript.',
       'Nếu không cần ảnh thì trả lời bình thường. Mỗi lượt tối đa một ảnh. Sau khi công cụ chạy, giải thích kết quả, không in lại mã SVG.'
-    ].join('
-');
+    ].join('\\n');
 
     function sanitizeAgentSvg(source) {
       let raw = String(source || '').trim();
@@ -2332,9 +2329,7 @@ ${f.content}
 
     async function runAgentWithTools(options) {
       const first = await callLLMWithRetry({ keyId: options.keyId, model: options.model, messages: options.messages,
-        systemPrompt: [options.systemPrompt || '', options.disableTools ? 'Không gọi công cụ tạo ảnh trong lượt này.' : AGENT_TOOL_SYSTEM_PROMPT].filter(Boolean).join('
-
-'), signal: options.signal });
+        systemPrompt: [options.systemPrompt || '', options.disableTools ? 'Không gọi công cụ tạo ảnh trong lượt này.' : AGENT_TOOL_SYSTEM_PROMPT].filter(Boolean).join('\\n\\n'), signal: options.signal });
       if (options.disableTools) return { ...first, generatedImages: [] };
       const match = String(first.text || '').match(/<tool_call>\s*([\s\S]*?)\s*<\/tool_call>/i);
       let toolResult = null;
@@ -2351,9 +2346,7 @@ ${f.content}
       const followupMessages = (options.messages || []).concat([{ role: 'assistant', content: match ? match[0] : '[SVG image output generated]' }, { role: 'user', content: 'Kết quả công cụ: ' + toolResult.note + ' Hãy tiếp tục trả lời người dùng, không in lại mã SVG.' }]);
       let second = null;
       try { second = await callLLMWithRetry({ keyId: options.keyId, model: options.model, messages: followupMessages,
-        systemPrompt: [options.systemPrompt || '', AGENT_TOOL_SYSTEM_PROMPT, 'Công cụ vừa chạy thành công. Không gọi thêm công cụ trong lượt tiếp theo.'].filter(Boolean).join('
-
-'), signal: options.signal }); }
+        systemPrompt: [options.systemPrompt || '', AGENT_TOOL_SYSTEM_PROMPT, 'Công cụ vừa chạy thành công. Không gọi thêm công cụ trong lượt tiếp theo.'].filter(Boolean).join('\\n\\n'), signal: options.signal }); }
       catch (err) { if (err.name === 'AbortError') throw err; }
       return { ...(second || { ...first, text: options.forceImage ? 'Đã tạo ảnh riêng bằng công cụ hình ảnh nội bộ.' : first.text }), generatedImages: [toolResult], durationMs: (first.durationMs || 0) + (second?.durationMs || 0), tokens: (first.tokens || 0) + (second?.tokens || 0) };
     }
@@ -2465,8 +2458,7 @@ ${f.content}
       const wantsImage = isImageCreationRequest(userPrompt);
       const wantsPresentation = isPresentationRequest(userPrompt);
       const wantsCode = isCodeCreationRequest(userPrompt);
-      const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('
-');
+      const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('\\n');
       const imagePlanRule = wantsImage
         ? `
 QUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON. Mỗi Worker chỉ tạo đúng một ảnh; Đầu lĩnh sẽ tự tạo thêm một ảnh độc lập khi tổng hợp.`
@@ -2483,9 +2475,7 @@ Stack: ${state.workspace?.stack || '(Lead chọn)'}
 Mô tả: ${state.workspace?.brief || '(chưa có)'}
 Tệp hiện tại:
 ${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---
-${String(f.content || '').slice(0,7000)}`).join('
-
-') || '(chưa có tệp)'}` : '';
+${String(f.content || '').slice(0,7000)}`).join('\\n\\n') || '(chưa có tệp)'}` : '';
       const planPrompt = `Yêu cầu người dùng:
 "${userPrompt}"${workspaceContext}
 
@@ -2560,9 +2550,7 @@ Stack: ${state.workspace?.stack || '(theo Lead)'}
 Mô tả: ${state.workspace?.brief || '(chưa có)'}
 Tệp:
 ${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---
-${String(f.content || '').slice(0,7000)}`).join('
-
-') || '(dự án mới)'}
+${String(f.content || '').slice(0,7000)}`).join('\\n\\n') || '(dự án mới)'}
 
 NHIỆM VỤ (${workerObj.name} — ${workerObj.role}):
 ${t.task}
@@ -2576,10 +2564,7 @@ ${wantsCode ? 'BÀN GIAO BẮT BUỘC: JSON hợp lệ duy nhất dạng {"summa
           step.summary = res.text + ((res.generatedImages || []).length ? '
 Đã tạo ' + res.generatedImages.length + ' ảnh bằng công cụ nội bộ.' : '');
           step.images = res.generatedImages || [];
-          results[idx] = `### ${workerObj.name} (${workerObj.role})
-${res.text}${step.images.length ? '
-
-[Đã tạo ' + step.images.length + ' ảnh vector; ảnh được đính kèm trong kết quả.]' : ''}`;
+          results[idx] = `### ${workerObj.name} (${workerObj.role})\\n${res.text}${step.images.length ? `\\n\\n[Đã tạo ${step.images.length} ảnh vector; ảnh được đính kèm trong kết quả.]` : ''}`;
         } catch (err) {
           if (err.name === 'AbortError') throw err;
           step.status = 'error';
@@ -2630,14 +2615,10 @@ Stack: ${state.workspace?.stack || '(chưa chốt)'}
 Mô tả: ${state.workspace?.brief || '(chưa có)'}
 Tệp hiện có:
 ${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---
-${String(f.content || '').slice(0,7000)}`).join('
-
-') || '(dự án mới)'}
+${String(f.content || '').slice(0,7000)}`).join('\\n\\n') || '(dự án mới)'}
 
 BÀN GIAO TỪ CÁC THÀNH VIÊN:
-${results.filter(Boolean).join('
-
-')}
+${results.filter(Boolean).join('\\n\\n')}
 
 ${wantsCode ? 'TECH LEAD: Hợp nhất thành một codebase, giải quyết xung đột, không làm mất chức năng/tệp hiện có. Kiểm tra import/export, đường dẫn, logic, bảo mật, hiệu năng và cách chạy. CHỈ TRẢ JSON THUẦN, KHÔNG MARKDOWN, theo schema {"projectName":"...","stack":"...","summary":"...","files":[{"path":"relative/file.ext","content":"FULL final file content"}],"tests":["..."],"review":["..."],"unverified":["..."]}. Bao gồm toàn bộ tệp cần thiết, không placeholder, không dấu ba chấm. Chỉ ghi test đã thực sự chạy là đạt; nếu chưa chạy ghi vào unverified.' : wantsPresentation ? 'POWERPOINT LEAD: Tổng hợp các phần nội dung thành một bài trình chiếu hoàn chỉnh, mạch lạc, đúng trọng tâm, không lặp. Chỉ trả JSON THUẦN, KHÔNG MARKDOWN theo schema {"title":"Tên bài","subtitle":"Phụ đề","slides":[{"title":"Tiêu đề slide","bullets":["ý chính"],"notes":"lời thuyết trình","visualHint":"gợi ý biểu đồ/ảnh nếu cần"}]}. Tạo 8-12 slide tùy độ dài yêu cầu, gồm mở đầu, mục tiêu/bối cảnh, nội dung có trình tự, ví dụ hoặc dữ liệu được cung cấp, kết luận và nguồn tham khảo nếu có. Không bịa số liệu/nguồn, không tạo SVG, không trả mã.' : 'Hãy tổng hợp thành câu trả lời hoàn chỉnh, mạch lạc và đúng trọng tâm.'}`, attachments: imageAttachments
           }],
@@ -2692,16 +2673,13 @@ ${artifact.summary || 'Đã tích hợp vào Workspace.'}
 **Đã cập nhật ${artifact.files.length} tệp.** Mở ▦ Workspace để xem, chỉnh sửa hoặc xuất dự án.
 
 ### Kiểm thử
-${(artifact.tests || []).map(x => '- ' + x).join('
-') || '- Chưa có báo cáo.'}
+${(artifact.tests || []).map(x => '- ' + x).join('\\n') || '- Chưa có báo cáo.'}
 
 ### Review
-${(artifact.review || []).map(x => '- ' + x).join('
-') || '- Chưa có báo cáo.'}
+${(artifact.review || []).map(x => '- ' + x).join('\\n') || '- Chưa có báo cáo.'}
 
 ### Chưa xác minh
-${(artifact.unverified || []).map(x => '- ' + x).join('
-') || '- Chưa có thông tin.'}`;
+${(artifact.unverified || []).map(x => '- ' + x).join('\\n') || '- Chưa có thông tin.'}`;
           } else {
             finalMsg.content += '
 
@@ -2718,9 +2696,7 @@ ${(artifact.unverified || []).map(x => '- ' + x).join('
         finalMsg.loading = false;
         finalMsg.isError = true;
         const workerReport = procMsg.steps.map(step => `### ${step.name} — ${step.status === 'done' ? 'Hoàn thành' : 'Không hoàn thành'}
-${step.summary || step.task || ''}`).join('
-
-');
+${step.summary || step.task || ''}`).join('\\n\\n');
         finalMsg.content = `**Đầu lĩnh không thể tổng hợp kết quả:** ${err.message}
 
 Các kết quả thành viên vẫn được giữ lại bên dưới để bạn không mất dữ liệu:
@@ -2940,14 +2916,9 @@ Aspect ratio: '+ratio}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}
       if(!raw.trim()){showToast('Hãy nhập nội dung tài liệu.');return;}
       try {
         if(type==='pdf'){await studioLoadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');const el=document.createElement('div');el.style.cssText='width:180mm;padding:12mm;background:#fff;color:#111;font:12pt Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5';el.textContent=raw;document.body.appendChild(el);await html2pdf().set({margin:8,filename:name+'.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(el).save();el.remove();}
-        else if(type==='xlsx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.utils.book_new(),rows=raw.split(/\r?
-/).map(line=>line.split('\t'));const ws=XLSX.utils.aoa_to_sheet(rows);XLSX.utils.book_append_sheet(wb,ws,'Sheet1');XLSX.writeFile(wb,name+'.xlsx');}
-        else if(type==='docx'){await studioLoadScript('https://unpkg.com/docx@8.5.0/build/index.umd.js');const {Document,Packer,Paragraph}=docx;const doc=new Document({sections:[{children:raw.split(/\r?
-/).map(line=>new Paragraph(line))}]});const blob=await Packer.toBlob(doc);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
-        else if(type==='pptx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');const pptx=new pptxgen();pptx.layout='LAYOUT_WIDE';raw.split(/
-(?=# )/).forEach((chunk,i)=>{const slide=pptx.addSlide();const lines=chunk.split('
-');slide.addText(lines[0].replace(/^#\s*/,''),{x:.6,y:.5,w:12,h:.8,fontSize:26,bold:true});slide.addText(lines.slice(1).join('
-'),{x:.7,y:1.6,w:11.8,h:5,fontSize:16,breakLine:false});});await pptx.writeFile({fileName:name+'.pptx'});}
+        else if(type==='xlsx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.utils.book_new(),rows=raw .split(/\\r?\\n/).map(line=>line.split('\t'));const ws=XLSX.utils.aoa_to_sheet(rows);XLSX.utils.book_append_sheet(wb,ws,'Sheet1');XLSX.writeFile(wb,name+'.xlsx');}
+        else if(type==='docx'){await studioLoadScript('https://unpkg.com/docx@8.5.0/build/index.umd.js');const {Document,Packer,Paragraph}=docx;const doc=new Document({sections:[{children:raw .split(/\\r?\\n/).map(line=>new Paragraph(line))}]});const blob=await Packer.toBlob(doc);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+        else if(type==='pptx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');const pptx=new pptxgen();pptx.layout='LAYOUT_WIDE';raw.split(/\\n(?=# )/).forEach((chunk,i)=>{const slide=pptx.addSlide();const lines=chunk.split('\\n');slide.addText(lines[0].replace(/^#\s*/,''),{x:.6,y:.5,w:12,h:.8,fontSize:26,bold:true});slide.addText(lines.slice(1).join('\\n'),{x:.7,y:1.6,w:11.8,h:5,fontSize:16,breakLine:false});});await pptx.writeFile({fileName:name+'.pptx'});}
         else {let content=raw,mime='text/plain;charset=utf-8',ext=type;if(type==='html')mime='text/html;charset=utf-8';if(type==='json'){JSON.parse(raw);mime='application/json;charset=utf-8';}if(type==='csv')mime='text/csv;charset=utf-8';downloadTextFile(content,name+'.'+ext,mime);}
         status.textContent='Đã tạo tệp '+name+'.'+type;
       }catch(e){status.textContent='Lỗi tạo tệp: '+e.message;}
