@@ -2457,8 +2457,7 @@ ${f.content}
       const wantsImage = isImageCreationRequest(userPrompt);
       const wantsPresentation = isPresentationRequest(userPrompt);
       const wantsCode = isCodeCreationRequest(userPrompt);
-      const workerDesc = workers.map(w => \`- \${w.name}: \${w.role}\`).join('\n');
-      
+      const workerDesc = workers.map(w => `- ${w.name}: ${w.role}`).join('\n');
       const imagePlanRule = wantsImage
         ? `
 QUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc cho TẤT CẢ ${workers.length} thành viên, mỗi thành viên tạo ĐÚNG MỘT ảnh riêng theo ý tưởng/bố cục/phong cách khác nhau. Không ghép các ảnh thành một ảnh duy nhất. Mỗi assignee xuất hiện đúng một lần trong JSON. Mỗi Worker chỉ tạo đúng một ảnh; Đầu lĩnh sẽ tự tạo thêm một ảnh độc lập khi tổng hợp.`
@@ -2469,17 +2468,15 @@ QUY TẮC BẮT BUỘC: Người dùng yêu cầu tạo ảnh. Hãy giao việc 
       const codePlanRule = wantsCode
         ? '\nDỰ ÁN CHUNG: Giao việc cho TẤT CẢ ' + workers.length + ' thành viên. Workspace là nguồn sự thật chung; giữ nguyên stack, kiến trúc, quy ước và API hiện có. Lead phân quyền theo tệp/module; Tester kiểm thử độc lập, Reviewer tìm lỗi/bảo mật. Không tạo ứng dụng riêng hoặc phiên bản cạnh tranh.'
         : '';
-      
-      const workspaceContext = wantsCode ? \`
+      const workspaceContext = wantsCode ? `
 
 WORKSPACE CHUNG:
-Tên: \${state.workspace?.name || 'Dự án mới'}
-Stack: \${state.workspace?.stack || '(Lead chọn)'}
-Mô tả: \${state.workspace?.brief || '(chưa có)'}
+Tên: ${state.workspace?.name || 'Dự án mới'}
+Stack: ${state.workspace?.stack || '(Lead chọn)'}
+Mô tả: ${state.workspace?.brief || '(chưa có)'}
 Tệp hiện tại:
-\${(state.workspace?.files || []).slice(0,24).map(f => \`--- \${f.path} ---
-\${String(f.content || '').slice(0,7000)}\`).join('\n\n') || '(chưa có tệp)'}\` : '';
-      
+${(state.workspace?.files || []).slice(0,24).map(f => `--- ${f.path} ---
+${String(f.content || '').slice(0,7000)}`).join('\n\n') || '(chưa có tệp)'}` : '';
       const planPrompt = `Yêu cầu người dùng:
 "${userPrompt}"${workspaceContext}
 
@@ -2514,8 +2511,8 @@ Hãy chia việc cụ thể cho ${wantsCode ? 'TẤT CẢ' : 'tối đa'} ${want
           const planned = tasks.find(t => t && t.assignee === w.name);
           return {
             assignee: w.name,
-            task: (planned && planned.task ? planned.task : \`Thực hiện phần \${w.role} cho yêu cầu trên.\`) +
-              (wantsImage ? \`\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng một ảnh SVG độc lập, không ghép ảnh. Vai trò: \${w.name} — \${w.role}.\` : wantsPresentation ? '\nNHIỆM VỤ POWERPOINT: Chỉ soạn nội dung slide, không tạo SVG/ảnh, không in mã nguồn. Bàn giao luận điểm, ví dụ, dữ kiện được cung cấp và speaker notes.' : '\nNHIỆM VỤ CODE: Chỉ bàn giao phần tương thích với codebase chung; ghi rõ file, patch, interface/phụ thuộc và test. Không tạo ứng dụng riêng hoặc viết lại toàn bộ dự án.')
+            task: (planned && planned.task ? planned.task : `Thực hiện phần ${w.role} cho yêu cầu trên.`) +
+              (wantsImage ? `\nNHIỆM VỤ ẢNH BẮT BUỘC: Tạo đúng một ảnh SVG độc lập, không ghép ảnh. Vai trò: ${w.name} — ${w.role}.` : wantsPresentation ? '\nNHIỆM VỤ POWERPOINT: Chỉ soạn nội dung slide, không tạo SVG/ảnh, không in mã nguồn. Bàn giao luận điểm, ví dụ, dữ kiện được cung cấp và speaker notes.' : '\nNHIỆM VỤ CODE: Chỉ bàn giao phần tương thích với codebase chung; ghi rõ file, patch, interface/phụ thuộc và test. Không tạo ứng dụng riêng hoặc viết lại toàn bộ dự án.')
           };
         });
       }
@@ -2564,7 +2561,7 @@ ${wantsCode ? 'BÀN GIAO BẮT BUỘC: JSON hợp lệ duy nhất dạng {"summa
           step.status = 'done';
           step.summary = res.text + ((res.generatedImages || []).length ? '\nĐã tạo ' + res.generatedImages.length + ' ảnh bằng công cụ nội bộ.' : '');
           step.images = res.generatedImages || [];
-          results[idx] = \`### \${workerObj.name} (\${workerObj.role})\n\${res.text}\${step.images.length ? '\n\n[Đã tạo ' + step.images.length + ' ảnh vector; ảnh được đính kèm trong kết quả.]' : ''}\`;
+          results[idx] = `### ${workerObj.name} (${workerObj.role})\n${res.text}${step.images.length ? '\n\n[Đã tạo ' + step.images.length + ' ảnh vector; ảnh được đính kèm trong kết quả.]' : ''}`;
         } catch (err) {
           if (err.name === 'AbortError') throw err;
           step.status = 'error';
@@ -2916,9 +2913,9 @@ Aspect ratio: '+ratio}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}
       if(!raw.trim()){showToast('Hãy nhập nội dung tài liệu.');return;}
       try {
         if(type==='pdf'){await studioLoadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');const el=document.createElement('div');el.style.cssText='width:180mm;padding:12mm;background:#fff;color:#111;font:12pt Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5';el.textContent=raw;document.body.appendChild(el);await html2pdf().set({margin:8,filename:name+'.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(el).save();el.remove();}
-        else if(type==='xlsx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.utils.book_new(),rows=raw .split(/\\r?\\n/).map(line=>line.split('\t'));const ws=XLSX.utils.aoa_to_sheet(rows);XLSX.utils.book_append_sheet(wb,ws,'Sheet1');XLSX.writeFile(wb,name+'.xlsx');}
-        else if(type==='docx'){await studioLoadScript('https://unpkg.com/docx@8.5.0/build/index.umd.js');const {Document,Packer,Paragraph}=docx;const doc=new Document({sections:[{children:raw .split(/\\r?\\n/).map(line=>new Paragraph(line))}]});const blob=await Packer.toBlob(doc);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
-        else if(type==='pptx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');const pptx=new pptxgen();pptx.layout='LAYOUT_WIDE';raw.split(/\\n(?=# )/).forEach((chunk,i)=>{const slide=pptx.addSlide();const lines=chunk.split('\\n');slide.addText(lines[0].replace(/^#\s*/,''),{x:.6,y:.5,w:12,h:.8,fontSize:26,bold:true});slide.addText(lines.slice(1).join('\\n'),{x:.7,y:1.6,w:11.8,h:5,fontSize:16,breakLine:false});});await pptx.writeFile({fileName:name+'.pptx'});}
+        else if(type==='xlsx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.utils.book_new(),rows=raw.split(/\r?\n/).map(line=>line.split('\t'));const ws=XLSX.utils.aoa_to_sheet(rows);XLSX.utils.book_append_sheet(wb,ws,'Sheet1');XLSX.writeFile(wb,name+'.xlsx');}
+        else if(type==='docx'){await studioLoadScript('https://unpkg.com/docx@8.5.0/build/index.umd.js');const {Document,Packer,Paragraph}=docx;const doc=new Document({sections:[{children:raw.split(/\r?\n/).map(line=>new Paragraph(line))}]});const blob=await Packer.toBlob(doc);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+        else if(type==='pptx'){await studioLoadScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');const pptx=new pptxgen();pptx.layout='LAYOUT_WIDE';raw.split(/\n(?=# )/).forEach((chunk,i)=>{const slide=pptx.addSlide();const lines=chunk.split('\n');slide.addText(lines[0].replace(/^#\s*/,''),{x:.6,y:.5,w:12,h:.8,fontSize:26,bold:true});slide.addText(lines.slice(1).join('\n'),{x:.7,y:1.6,w:11.8,h:5,fontSize:16,breakLine:false});});await pptx.writeFile({fileName:name+'.pptx'});}
         else {let content=raw,mime='text/plain;charset=utf-8',ext=type;if(type==='html')mime='text/html;charset=utf-8';if(type==='json'){JSON.parse(raw);mime='application/json;charset=utf-8';}if(type==='csv')mime='text/csv;charset=utf-8';downloadTextFile(content,name+'.'+ext,mime);}
         status.textContent='Đã tạo tệp '+name+'.'+type;
       }catch(e){status.textContent='Lỗi tạo tệp: '+e.message;}
