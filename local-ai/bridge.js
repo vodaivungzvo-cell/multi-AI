@@ -79,6 +79,7 @@
   root.localEngine = Object.freeze({
     protocolVersion: VERSION, getStatus: status, initialize, initializeWebGpu,
     loadWasmCore, validateModelPath, getDefaultMemoryBudgetBytes, request,
+    suspend: async () => adapter && typeof adapter.suspend === 'function' ? adapter.suspend() : status(),
     applyKeyboardKey: (prefix, selected, suffix, key) => wasmModule
       ? wasmModule.local_ai_keyboard_edit(prefix, selected, suffix, key)
       : null
