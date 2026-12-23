@@ -49,7 +49,7 @@
   let engineWorker = null;
   let idleUnloadTimer = null;
   let suspensionPromise = null;
-  const IDLE_UNLOAD_MS = LOW_MEMORY_MODE ? 90000 : 180000;
+  const IDLE_UNLOAD_MS = LOW_MEMORY_MODE ? 45000 : 90000;
 
   function clearIdleUnload() {
     if (idleUnloadTimer) global.clearTimeout(idleUnloadTimer);
@@ -340,4 +340,13 @@
   global.MultiAI.createWebGpuLocalAdapter = function () {
     return { getStatus, load, handleRequest, suspend, getLastError: function () { return lastError; } };
   };
+  if (global.document) {
+    global.document.addEventListener('visibilitychange', () => {
+      if (global.document.hidden) {
+        clearIdleUnload();
+        idleUnloadTimer = global.setTimeout(() => suspend().catch(() => {}), 8000);
+      } else if (engine) scheduleIdleUnload();
+    });
+    global.addEventListener('pagehide', () => { if (!inferenceBusy) suspend().catch(() => {}); });
+  }
 })(window);
