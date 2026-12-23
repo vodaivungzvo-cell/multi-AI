@@ -72,7 +72,7 @@ jobs:
         run: |
           printf '{"releaseType":"APK","apkVersion":"APK 1.0.%s","otaVersion":"OTA chưa phát hành","otaSemver":""}\n' "$BUILD_NUMBER" > release-info.json
 
-      - name: Stage web app and OTA updater
+      - name: Stage web app
         run: npm run prepare:web
 
       - name: Generate Android project
@@ -80,7 +80,6 @@ jobs:
           npx cap add android
           npx cap sync android
           node scripts/apply-android-branding.mjs
-          node scripts/install-local-ota-bridge.mjs
 
       - name: Configure target ABI
         env:
