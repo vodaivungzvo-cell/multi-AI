@@ -11,6 +11,7 @@ const SHELL_FILES = [
   "./icons/app-icon.svg",
   "./local-ai/bridge.js",
   "./local-ai/webgpu-adapter.js",
+  "./local-ai/webgpu-worker.js",
   "./local-ai/local-ui.js",
   "./redesign.css"
 ];
