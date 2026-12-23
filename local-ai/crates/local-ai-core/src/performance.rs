@@ -24,8 +24,7 @@ impl PerformanceProfile {
         let threads = hardware_threads.max(1);
         let known_ram = device_memory_gb.is_finite() && device_memory_gb > 0.0;
         let low = (known_ram && device_memory_gb <= 4.0) || threads <= 4;
-        let balanced = !low
-            && ((known_ram && device_memory_gb <= 6.0) || threads <= 6);
+        let balanced = !low && ((known_ram && device_memory_gb <= 6.0) || threads <= 6);
 
         if low {
             Self {
