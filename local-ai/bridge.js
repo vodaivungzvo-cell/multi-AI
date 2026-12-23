@@ -79,6 +79,15 @@
   root.localEngine = Object.freeze({
     protocolVersion: VERSION, getStatus: status, initialize, initializeWebGpu,
     loadWasmCore, validateModelPath, getDefaultMemoryBudgetBytes, request,
+    getPerformanceProfile: () => {
+      if (!wasmModule || typeof wasmModule.local_ai_performance_profile_json !== 'function') return null;
+      try {
+        return JSON.parse(wasmModule.local_ai_performance_profile_json(
+          Number(global.navigator && global.navigator.deviceMemory || 0),
+          Number(global.navigator && global.navigator.hardwareConcurrency || 4)
+        ));
+      } catch (_) { return null; }
+    },
     suspend: async () => adapter && typeof adapter.suspend === 'function' ? adapter.suspend() : status(),
     applyKeyboardKey: (prefix, selected, suffix, key) => wasmModule
       ? wasmModule.local_ai_keyboard_edit(prefix, selected, suffix, key)
