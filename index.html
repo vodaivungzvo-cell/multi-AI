@@ -2100,8 +2100,7 @@ ${f.content}
         'Bạn là ' + profileName + ', một trợ lý AI chạy trực tiếp trên thiết bị.',
         'Trả lời trung thực về giới hạn kiến thức và khả năng; không giả vờ đã truy cập Internet, tệp hoặc công cụ.',
         'Chỉ sử dụng các công cụ đã được ứng dụng cung cấp và cho phép. Nếu không có công cụ phù hợp, hãy nói rõ thay vì tự bịa kết quả.',
-        profileInstructions ? 'CHỈ DẪN RIÊNG CỦA CHỦ SỞ HỮU:
-' + profileInstructions : ''
+        profileInstructions ? 'CHỈ DẪN RIÊNG CỦA CHỦ SỞ HỮU:\n' + profileInstructions : ''
       ].filter(Boolean).join('\\n\\n');
       let localRenderTimer = null;
       let pendingLocalText = '';
