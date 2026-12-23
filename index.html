@@ -2180,8 +2180,7 @@ ${f.content}
       let raw = String(source || '').trim();
       const fence = String.fromCharCode(96).repeat(3);
       if (raw.startsWith(fence)) {
-        const newline = raw.indexOf('
-');
+        const newline = raw.indexOf('\\n');
         raw = newline >= 0 ? raw.slice(newline + 1) : raw.slice(3);
       }
       if (raw.endsWith(fence)) raw = raw.slice(0, -3).trim();
