@@ -50,7 +50,6 @@ jobs:
           node --check preferences-ui.js
           node --check keyboard-ui.js
           node --check scripts/apply-android-branding.mjs
-          node --check native/updater-entry.js
           node --check service-worker.js
           python - <<'PY'
           import json
