@@ -32,3 +32,21 @@ pub fn local_ai_memory_budget_bytes() -> u32 {
 pub fn local_ai_keyboard_edit(prefix: &str, selected: &str, suffix: &str, key: &str) -> String {
     crate::keyboard::apply_key(prefix, selected, suffix, key)
 }
+
+/// Returns a conservative device-aware resource profile as JSON.
+#[wasm_bindgen]
+pub fn local_ai_performance_profile_json(device_memory_gb: f64, hardware_threads: u32) -> String {
+    let profile = crate::performance::PerformanceProfile::from_device_hints(
+        device_memory_gb,
+        hardware_threads,
+    );
+    format!(
+        r#"{{"tier":"{}","contextWindow":{},"maxOutputTokens":{},"maxPromptChars":{},"historyMessages":{},"idleUnloadMs":{}}}"#,
+        profile.tier_name(),
+        profile.context_window,
+        profile.max_output_tokens,
+        profile.max_prompt_chars,
+        profile.history_messages,
+        profile.idle_unload_ms
+    )
+}
