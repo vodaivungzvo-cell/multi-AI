@@ -837,17 +837,23 @@
     }
     ensureMinApiKeys();
 
+    let stateSaveTimer = null;
+    function persistStateNow() {
+      if (stateSaveTimer) clearTimeout(stateSaveTimer);
+      stateSaveTimer = null;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (e) { showToast('Cảnh báo: Bộ nhớ trình duyệt đầy, hãy xóa bớt chat cũ.'); }
+    }
     function saveState() {
       state.settings = settings;
       state.teamConfig = teamConfig;
       if (!state.workspace) state.workspace = JSON.parse(JSON.stringify(DEFAULT_STATE.workspace));
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        showToast('Cảnh báo: Bộ nhớ trình duyệt đầy, hãy xóa bớt chat cũ.');
-      }
+      if (stateSaveTimer) clearTimeout(stateSaveTimer);
+      stateSaveTimer = setTimeout(persistStateNow, 220);
       updateTeamBadge();
     }
+    window.addEventListener('pagehide', persistStateNow);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) persistStateNow(); });
 
     function getCurrentChat() {
       let chat = state.chats.find(c => c.id === state.currentChatId);
@@ -1790,13 +1796,23 @@ ${m.content}
     function updateLocalStreamingBubble(messageId, content) {
       const box = document.getElementById('chat-messages');
       if (!box) return;
-      const row = Array.from(box.querySelectorAll('[data-message-id]')).find(node => node.dataset.messageId === messageId);
+      const safeId = String(messageId).replace(/[^a-zA-Z0-9_-]/g, '');
+      const row = box.querySelector('[data-message-id="' + safeId + '"]');
       const bubble = row && row.querySelector('.assistant-message-bubble');
       if (!bubble) return;
-      bubble.innerHTML = '<div class="md-body"></div>';
-      bubble.firstElementChild.textContent = content || '';
+      let body = bubble.querySelector('.md-body');
+      if (!body) { body = document.createElement('div'); body.className = 'md-body'; bubble.replaceChildren(body); }
+      body.textContent = content || '';
+      body.style.whiteSpace = 'pre-wrap';
       const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
       if (nearBottom) box.scrollTop = box.scrollHeight;
+    }
+    function finalizeLocalStreamingBubble(messageId, content) {
+      const box = document.getElementById('chat-messages');
+      const safeId = String(messageId).replace(/[^a-zA-Z0-9_-]/g, '');
+      const row = box && box.querySelector('[data-message-id="' + safeId + '"]');
+      const bubble = row && row.querySelector('.assistant-message-bubble');
+      if (bubble) bubble.innerHTML = '<div class="md-body">' + renderMarkdown(content || '') + '</div>';
     }
 
     function fillSamplePrompt(text) {
@@ -2172,7 +2188,7 @@ ${f.content}
                 assistant.content = pendingLocalText;
                 updateLocalStreamingBubble(assistant.id, pendingLocalText);
                 localRenderTimer = null;
-              }, 750);
+              }, 1000);
             }
           }
         });
@@ -2184,8 +2200,8 @@ ${f.content}
         localRenderTimer = null;
         activeAbortController = null;
         setGeneratingUI(false);
+        finalizeLocalStreamingBubble(assistant.id, assistant.content);
         saveState();
-        renderMessages();
       }
     }
 
@@ -2981,9 +2997,10 @@ ${workerReport || '(Chưa có thành viên nào trả kết quả.)'}`;
     function loadUiPreferences() {
       let prefs = {};
       try { prefs = JSON.parse(localStorage.getItem('multi-ai-ui-preferences-v1') || '{}'); } catch (_) {}
-      setUiPreference('compact', !!prefs.compact);
-      setUiPreference('reducedMotion', !!prefs.reducedMotion);
-      setUiPreference('performance', !!prefs.performance);
+      const mobileDefault = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
+      setUiPreference('compact', prefs.compact ?? mobileDefault);
+      setUiPreference('reducedMotion', prefs.reducedMotion ?? mobileDefault);
+      setUiPreference('performance', prefs.performance ?? mobileDefault);
       const controls = [
         ['compact', 'compact'], ['reducedMotion', 'reducedMotion'], ['performance', 'performance']
       ];
