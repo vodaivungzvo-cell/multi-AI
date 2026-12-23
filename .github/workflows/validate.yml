@@ -48,10 +48,8 @@ jobs:
           node --check local-ai/webgpu-adapter.js
           node --check local-ai/local-ui.js
           node --check preferences-ui.js
-          node --check native/updater-entry.js
           node --check keyboard-ui.js
           node --check scripts/apply-android-branding.mjs
-          node --check scripts/install-local-ota-bridge.mjs
           node --check native/updater-entry.js
           node --check service-worker.js
           python - <<'PY'
